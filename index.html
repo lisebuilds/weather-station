@@ -133,6 +133,8 @@ const mon=s=>new Date(s.slice(0,7)+'-15T12:00Z').toLocaleDateString('fr-FR',{mon
 const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 /* colonnes d'une journée */
 const TX=0,TN=1,TA=2,HX=3,HN=4,HA=5,WA=6,GU=7,PX=8,PN=9,RR=10,SU=11,UV=12;
+/* avant cette date la station était mal placée : tout est ignoré */
+const DEBUT='2021-09-01';
 const COLS=['temp_max_C','temp_min_C','temp_moy_C','humidite_max','humidite_min','humidite_moy','vent_moy_kmh','rafale_max_kmh','pression_max_hPa','pression_min_hPa','pluie_mm','ensoleillement_max_Wm2','uv_max'];
 const LIM=[[-50,55],[-50,55],[-50,55],[1,100],[1,100],[1,100],[0,200],[0,250],[870,1085],[870,1085],[0,500],[0,1800],[0,20]];
 const mid=(a,b)=>num(a)&&num(b)?(a+b)/2:null;
@@ -183,9 +185,10 @@ async function sync(){
   const y=ds(dn(localToday())-1);
   if(H.last&&H.last<y){let a=ds(dn(H.last)-2);while(a<=y){const b=ds(Math.min(dn(a)+30,dn(y)));if(await month(a,b)<0)return;a=ds(dn(b)+1);await wait(PAUSE)}H.last=y;save()}
   H.next??=y;
+  if(H.next<DEBUT)H.done=true;
   while(!H.done){
    const b=H.next,a=b.slice(0,8)+'01',n=await month(a,b);if(n<0)return;
-   H.last??=y;H.empty=n?0:H.empty+1;H.next=ds(dn(a)-1);if(H.empty>=12||H.next<'2000')H.done=true;
+   H.last??=y;H.empty=n?0:H.empty+1;H.next=ds(dn(a)-1);if(H.empty>=12||H.next<DEBUT)H.done=true;
    save();render();if(!H.done)await wait(PAUSE);if(me!==run)return;
   }
  }catch(e){if(me===run)histErr=e.message}
@@ -210,7 +213,7 @@ let F=[],T=null,Z=[];
 function thaw(){
  const keep=new Set(H.keep||[]),out=[],bad=new Set;let pr=null;Z=[];
  const same=(a,b,ks)=>ks.every(k=>a[k]===b[k])&&ks.filter(k=>num(a[k])).length>=ks.length-2;
- for(const d of Object.keys(H.days).filter(d=>d<today()).sort()){
+ for(const d of Object.keys(H.days).filter(d=>d>=DEBUT&&d<today()).sort()){
   const r=H.days[d],n=dn(d),nx=pr&&n-pr.n<=3;
   const flat=num(r[TX])&&r[TX]===r[TN]&&(r[HX]===r[HN]);
   const copy=nx&&num(r[TX])&&same(r,pr.r,[TX,TN,TA,HX,HN,HA,GU]);
@@ -337,7 +340,7 @@ $('recs').addEventListener('click',e=>{const k=e.target.dataset.ig;if(!k)return;
 $('flist').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;const[a,b]=z.split('-').map(Number);H.keep=[...(H.keep||[])];for(let n=a;n<=b;n++)H.keep.push(ds(n));save();render()});
 $('fback').addEventListener('click',()=>{H.keep=[];save();render()});
 $('back').addEventListener('click',()=>{H.ign=[];save();render()});
-$('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-station.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+$('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).filter(d=>d>=DEBUT).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-station.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 
 function start(){run++;syncing=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;cur=null;day=[];liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=demo;
  if(demo)sample();else H={...blank(),...read(hk(),{})};render();scrollTo(0,0);if(demo)return;
