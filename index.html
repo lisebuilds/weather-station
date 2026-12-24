@@ -40,13 +40,13 @@ section{padding-block:30px;border-top:1px solid var(--rule)}
 <main id="setup" hidden><form class="in" id="form">
 <h1 id="fh"></h1>
 <p id="fp"></p>
-<label for="nm">Nom affiché (facultatif)</label><input id="nm" autocomplete="off" maxlength="30" placeholder="Chez papa">
+<div id="more"><label for="nm">Nom affiché (facultatif)</label><input id="nm" autocomplete="off" maxlength="30" placeholder="Chez papa">
 <label for="sid">Identifiant de la station (Station ID)</label><input id="sid" name="username" required autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="ICORBE12">
 <small>Il commence en général par I et se trouve dans <a href="https://www.wunderground.com/member/devices" target="_blank" rel="noopener">My Devices</a>. Ce n’est pas la « Station Key ».</small>
-<label for="key">Clé API Wunderground</label><input id="key" name="password" type="password" autocomplete="current-password" spellcheck="false">
+</div><label for="key">Clé API Wunderground</label><input id="key" name="password" type="password" autocomplete="current-password" spellcheck="false">
 <small id="kh"></small>
-<label for="from">Ignorer les données avant le (facultatif)</label><input id="from" type="date" min="2000-01-01">
-<small>Utile si la station a été déplacée ou mal placée au début.</small>
+<div id="more2"><label for="from">Ignorer les données avant le (facultatif)</label><input id="from" type="date" min="2000-01-01">
+<small>Utile si la station a été déplacée ou mal placée au début.</small></div>
 <div class="act"><button class="go" id="ok"></button><button type="button" id="cancel">Annuler</button><button type="button" id="demo">Voir un exemple</button><button type="button" id="del">Retirer cette station</button></div>
 </form></main>
 
@@ -174,6 +174,10 @@ const M={
 const SP={d:'Jour',m:'30 jours',y:'1 an',a:'Tout'};
 /* S : stations de cet appareil. L'ancienne version n'en gardait qu'une, dont les données valent depuis septembre 2021 */
 let S=read('pws-dash',{});if(!Array.isArray(S.list))S={list:S.sid&&S.key?[{sid:S.sid,key:S.key,from:'2021-09-01'}]:[],cur:0};
+/* stations proposées d'office sur chaque appareil. Ne jamais mettre de clé API ici : ce fichier est public */
+const BASE=[{sid:'ICORBE34',name:'Corbera',from:'2021-09-01'},{sid:'ILANTR3'}];
+for(const b of BASE)if(!S.list.some(x=>x.sid===b.sid)&&!S.gone?.includes(b.sid))S.list.push({...b});
+const key=()=>cfg.key||S.list.find(x=>x.key)?.key||'';
 const L={},saveS=()=>write('pws-dash',S),label=x=>x.name||x.hood||x.sid;
 let cfg=S.list[S.cur]||S.list[0]||{},demo=false,H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
 const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[],keep:[]});
@@ -182,7 +186,7 @@ const localToday=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMo
 const today=()=>{const a=(cur?.obsTimeLocal||'').slice(0,10),b=localToday();return /^\d{4}-/.test(a)&&Math.abs(dn(a)-dn(b))<2?a:b};
 
 async function get(path,params){
- const q=new URLSearchParams({stationId:cfg.sid,format:'json',units:'m',numericPrecision:'decimal',...params,apiKey:cfg.key});
+ const q=new URLSearchParams({stationId:cfg.sid,format:'json',units:'m',numericPrecision:'decimal',...params,apiKey:key()});
  let r;try{r=await fetch('https://api.weather.com/v2/pws/'+path+'?'+q,{cache:'no-store',signal:AbortSignal.timeout(25000)})}catch{throw Error('Wunderground est injoignable. Vérifiez la connexion ; un aperçu de fichier peut aussi bloquer l’accès, ouvrez alors la page dans le navigateur.')}
  if(r.status===204)return[];
  if(r.status===401||r.status===403)throw Error('Clé API refusée par Wunderground. Vérifiez-la dans Réglages.');
@@ -203,6 +207,7 @@ async function live(){
  if(s[0].status==='fulfilled'){if(s[0].value[0]){cur=s[0].value[0];if(cur.neighborhood&&cur.neighborhood!==cfg.hood){cfg.hood=cur.neighborhood;saveS()}}else liveErr='La station n’a rien envoyé depuis une heure.'}else liveErr=s[0].reason.message;
  if(s[1].status==='fulfilled'){const p=s[1].value.map(point).filter(x=>x.h!==null);if(p.length)day=p}else liveErr||=s[1].reason.message;
  L[cfg.sid]={cur,day};
+ for(const x of S.list)if(x!==cfg&&!x.name&&!x.hood&&!x.asked){x.asked=1;get('observations/current',{stationId:x.sid}).then(o=>{if(o[0]?.neighborhood){x.hood=o[0].neighborhood;saveS();if(!$('app').hidden)now()}}).catch(()=>{}).finally(()=>{delete x.asked;saveS()})}
  render();
 }
 /* historique : un appel par mois (31 jours au plus), du plus récent au plus ancien */
@@ -379,25 +384,30 @@ function start(){run++;syncing=false;clearInterval(timer);$('setup').hidden=true
  $('recs').innerHTML='';if(demo)sample();else H={...blank(),...read(hk(),{})};render();if(demo)return;
  live().then(()=>sync());timer=setInterval(()=>{if(!document.hidden){live();sync()}},3e5)}
 /* réglages : ed = station modifiée, null = nouvelle */
-let ed=null;
-function setup(x){run++;syncing=false;clearInterval(timer);ed=x||null;const first=!S.list.length;$('app').hidden=true;$('setup').hidden=false;scrollTo(0,0);
- $('fh').textContent=ed?'Réglages de la station':first?'Connecter votre station':'Ajouter une station';
- $('fp').textContent=ed?label(ed):'À faire une seule fois sur cet appareil.';
- $('ok').textContent=ed?'Enregistrer':first?'Connecter':'Ajouter';$('cancel').hidden=first;$('demo').hidden=!first;$('del').hidden=!ed;$('del').textContent='Retirer cette station';
- $('nm').value=ed?.name||'';$('sid').value=ed?.sid||'';$('key').value=ed?.key||'';$('from').value=ed?.from||'';$('from').max=localToday();
- $('key').required=first||!!ed;$('kh').innerHTML=(first||ed?'':'Laissez vide pour utiliser la même clé que votre première station. ')+'À créer sur <a href="https://www.wunderground.com/member/api-keys" target="_blank" rel="noopener">wunderground.com/member/api-keys</a>. Elle reste dans ce navigateur et n’est envoyée qu’à api.weather.com.'}
-$('form').addEventListener('submit',e=>{e.preventDefault();const sid=$('sid').value.trim().toUpperCase(),n={sid,key:$('key').value.trim()||S.list[0]?.key,name:$('nm').value.trim(),from:$('from').value};
- let t=ed||S.list.find(x=>x.sid===sid);if(t){if(t.sid!==sid)delete t.hood;Object.assign(t,n);S.list=S.list.filter(x=>x===t||x.sid!==sid)}else S.list.push(t=n);
- S.cur=S.list.indexOf(t);demo=false;try{navigator.storage?.persist?.().catch(()=>{})}catch{}start()});
+let ed=null,only=false;
+function setup(x){run++;syncing=false;clearInterval(timer);ed=x||null;const first=!key();only=first&&!!S.list.length;$('app').hidden=true;$('setup').hidden=false;scrollTo(0,0);
+ $('more').hidden=$('more2').hidden=only;
+ $('fh').textContent=only?'Entrez votre clé API':ed?'Réglages de la station':first?'Connecter votre station':'Ajouter une station';
+ $('fp').textContent=only?`À faire une seule fois sur cet appareil. Une même clé suffit pour toutes les stations : ${S.list.map(label).join(', ')}.`:ed?label(ed):'À faire une seule fois sur cet appareil.';
+ $('ok').textContent=first?'Connecter':ed?'Enregistrer':'Ajouter';$('cancel').hidden=first;$('demo').hidden=!first;$('del').hidden=!ed||first;$('del').textContent='Retirer cette station';
+ $('nm').value=ed?.name||'';$('sid').value=only?S.list[0].sid:ed?.sid||'';$('key').value=ed?key():'';$('from').value=only?'':ed?.from||'';$('from').max=localToday();
+ $('key').required=first||!!ed;$('kh').innerHTML=(first||ed?'':'Laissez vide pour utiliser la clé déjà enregistrée. ')+'À créer sur <a href="https://www.wunderground.com/member/api-keys" target="_blank" rel="noopener">wunderground.com/member/api-keys</a>. Elle reste dans ce navigateur et n’est envoyée qu’à api.weather.com.'}
+$('form').addEventListener('submit',e=>{e.preventDefault();const old=key(),k=$('key').value.trim()||old;
+ if(only)for(const x of S.list)x.key=k;
+ else{const sid=$('sid').value.trim().toUpperCase(),n={sid,key:k,name:$('nm').value.trim(),from:$('from').value};
+  let t=ed||S.list.find(x=>x.sid===sid);if(t){if(t.sid!==sid)delete t.hood;Object.assign(t,n);S.list=S.list.filter(x=>x===t||x.sid!==sid)}else S.list.push(t=n);
+  if(ed)for(const x of S.list)if(x.key===old)x.key=k;
+  S.gone=(S.gone||[]).filter(g=>g!==sid);S.cur=S.list.indexOf(t)}
+ demo=false;try{navigator.storage?.persist?.().catch(()=>{})}catch{}start()});
 $('cancel').addEventListener('click',start);
 $('del').addEventListener('click',()=>{if($('del').textContent!=='Confirmer le retrait'){$('del').textContent='Confirmer le retrait';return}
- try{localStorage.removeItem('pws-hist-'+ed.sid)}catch{}S.list=S.list.filter(x=>x!==ed);S.cur=0;saveS();if(S.list.length)start();else{cfg={};setup()}});
+ try{localStorage.removeItem('pws-hist-'+ed.sid)}catch{}{const k=key();S.list=S.list.filter(x=>x!==ed);if(S.list[0])S.list[0].key||=k;S.gone=[...(S.gone||[]),ed.sid]}S.cur=0;saveS();if(S.list.length)start();else{cfg={};setup()}});
 $('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t==='+')setup();else if(t&&S.list[t]!==cfg){S.cur=+t;start();$('tabs').querySelector('[aria-current]')?.focus({preventScroll:true})}});
 $('demo').addEventListener('click',()=>{demo=true;start()});
 $('set').addEventListener('click',()=>{const d=demo;demo=false;setup(d?null:cfg)});$('ref').addEventListener('click',()=>{live();sync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo&&!$('app').hidden){live();sync()}});
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(H&&w!==lw){lw=w;draw()}});ro.observe($('chart'));
-S.list.length?start():setup();
+key()?start():setup();
 }
 </script>
 </body>
