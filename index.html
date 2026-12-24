@@ -79,7 +79,13 @@ header{background:var(--sky);color:var(--on);padding-block:14px 26px}
 #chart text{fill:var(--mute);font-size:13px}
 #read{min-height:24px;font-weight:500}
 </style>
+<style>
+#frz{margin:-4px 0 12px;font-size:15px}#frz summary{min-height:44px;line-height:44px;cursor:pointer;color:var(--mute)}
+#frz ul{list-style:none;margin:6px 0 0;padding:0}#frz li{display:flex;gap:10px;align-items:center;min-height:50px;border-bottom:1px solid var(--rule)}#frz li span{flex:1}
+#frz button{border-color:var(--rule);font-size:14px;flex:none}
+</style>
 <p id="hist" role="status"></p>
+<details id="frz" hidden><summary id="fsum"></summary><p class="note">La station répétait les mêmes valeurs. Ces jours comptent comme une absence de données. La veille et le lendemain gardent leurs extrêmes, mais pas leurs moyennes.</p><ul id="flist"></ul><button id="fback" hidden style="margin-top:10px">Écarter à nouveau les périodes gardées</button></details>
 <div class="pick" id="mets"></div>
 <section style="border:0;padding-top:22px"><h2>Tendances</h2><p id="say"></p>
 <div class="seg" id="span"></div>
@@ -139,7 +145,7 @@ const M={
  sun:{n:'Soleil',u:'W/m²',d:0,v:r=>r[SU],p:'sun',zero:1}};
 const SP={d:'Jour',m:'30 jours',y:'1 an',a:'Tout'};
 let cfg=read('pws-dash',{}),demo=false,H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
-const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[]});
+const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[],keep:[]});
 const hk=()=>'pws-hist-'+cfg.sid,save=()=>{if(!demo)saved=write(hk(),H)};
 const localToday=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const today=()=>{const a=(cur?.obsTimeLocal||'').slice(0,10),b=localToday();return /^\d{4}-/.test(a)&&Math.abs(dn(a)-dn(b))<2?a:b};
@@ -197,10 +203,30 @@ function sample(){
 }
 
 /* jours complets, sans les valeurs écartées */
-let F=[],T=null;
+let F=[],T=null,Z=[];
+/* Journées figées : capteur déconnecté, Wunderground répète la dernière valeur.
+   Signe 1 : température (et humidité) sans aucune variation sur la journée.
+   Signe 2 : copie exacte de la journée précédente. La pression, mesurée par la console, est jugée à part. */
+function thaw(){
+ const keep=new Set(H.keep||[]),out=[],bad=new Set;let pr=null;Z=[];
+ const same=(a,b,ks)=>ks.every(k=>a[k]===b[k])&&ks.filter(k=>num(a[k])).length>=ks.length-2;
+ for(const d of Object.keys(H.days).filter(d=>d<today()).sort()){
+  const r=H.days[d],n=dn(d),nx=pr&&n-pr.n<=3;
+  const flat=num(r[TX])&&r[TX]===r[TN]&&(r[HX]===r[HN]);
+  const copy=nx&&num(r[TX])&&same(r,pr.r,[TX,TN,TA,HX,HN,HA,GU]);
+  const pf=num(r[PX])&&(r[PX]===r[PN]||(nx&&r[PX]===pr.r[PX]&&r[PN]===pr.r[PN]));
+  pr={n,r};
+  if((flat||copy)&&!keep.has(d)){
+   bad.add(n);const z=Z.at(-1);z&&n-z.b<=1?z.b=n:Z.push({a:n,b:n});
+   if(num(r[PX])&&!pf)out.push({d,n,r:r.map((v,i)=>i===PX||i===PN?v:null)});
+  }else out.push({d,n,r});
+ }
+ /* veille et lendemain : journées en partie figées, extrêmes gardés mais pas les moyennes */
+ for(const x of out)if(!bad.has(x.n)&&(bad.has(x.n-1)||bad.has(x.n+1))){x.edge=1;x.r=x.r.map((v,i)=>i===TA||i===HA||i===WA?null:v)}
+ return out}
 function prep(){
  const t=today(),ig=new Set(H.ign),cut=(d,r)=>{if(![...r.keys()].some(i=>ig.has(d+'|'+i)))return r;const o=r.map((v,i)=>ig.has(d+'|'+i)?null:v);if(o[TX]===null||o[TN]===null)o[TA]=null;return o};
- F=Object.keys(H.days).filter(d=>d<t).sort().map(d=>({d,n:dn(d),r:cut(d,H.days[d])}));
+ F=thaw().map(x=>({...x,r:cut(x.d,x.r)}));
  T=null;const p=day.filter(x=>x.date===t);
  if(p.length){const a=i=>p.map(x=>x.r[i]).filter(num),hi=i=>a(i).length?Math.max(...a(i)):null,lo=i=>a(i).length?Math.min(...a(i)):null;
   T={d:t,n:dn(t),live:1,r:cut(t,[hi(TX),lo(TN),null,hi(HX),lo(HN),null,null,hi(GU),hi(PX),lo(PN),hi(RR),hi(SU),hi(UV)])}}
@@ -210,7 +236,9 @@ const mean=(rows,i)=>{const v=rows.map(x=>x.r[i]).filter(num);return v.length?v.
 
 function render(){prep();now();$('mets').innerHTML=Object.entries(M).map(([k,m])=>`<button data-k="${k}" aria-pressed="${k===metric}">${m.n}</button>`).join('');$('span').innerHTML=Object.entries(SP).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===span}">${n}</button>`).join('');
  const n=F.length;
- $('hist').textContent=demo?'Données d’exemple, pas celles de votre station.':n?`${n.toLocaleString('fr-FR')} jours de mesures depuis le ${long(F[0].d)}.`+(H.done?'':histErr?' La suite sera chargée plus tard.':` Chargement en cours, remonté jusqu’à ${mon(H.next||F[0].d)}…`)+(saved?'':' Ce navigateur ne garde pas l’historique : il sera rechargé à chaque ouverture.'):H.done?'Aucun historique trouvé pour cette station.':histErr?'':'Chargement de l’historique…';
+ $('hist').textContent=demo?'Données d’exemple, pas celles de votre station.':n?`${n.toLocaleString('fr-FR')} jours de mesures depuis le ${long(F[0].d)}.`+(H.done?'':histErr?' La suite sera chargée plus tard.':` Chargement en cours, remonté jusqu’à ${mon(H.next||F[0].d)}…`)+(saved?'':' Ce navigateur ne garde pas l’historique : il sera rechargé à chaque ouverture.'):Z.length&&H.done?'Toutes les journées trouvées sont figées.':H.done?'Aucun historique trouvé pour cette station.':histErr?'':'Chargement de l’historique…';
+ const zt=Z.reduce((a,z)=>a+z.b-z.a+1,0),kp=(H.keep||[]).length;$('frz').hidden=!zt&&!kp;$('fsum').textContent=zt?`${zt.toLocaleString('fr-FR')} jour${zt>1?'s':''} figé${zt>1?'s':''} écarté${zt>1?'s':''}`:'Aucun jour figé écarté';$('fback').hidden=!kp;
+ $('flist').innerHTML=Z.slice().reverse().map(z=>`<li><span>${z.a===z.b?long(ds(z.a)):`Du ${long(ds(z.a))} au ${long(ds(z.b))} (${z.b-z.a+1} jours)`}</span><button data-z="${z.a}-${z.b}">Garder</button></li>`).join('');
  say();grid();records();draw()}
 
 function now(){
@@ -294,7 +322,7 @@ function records(){
  const inS=x=>scope==='all'||x.d.startsWith(scope==='y'?t.slice(0,4):t.slice(0,7)),fu=F.filter(inS),al=T&&inS(T)?[...fu,T]:fu,open=new Set([...$('recs').querySelectorAll('details[open]')].map(e=>e.dataset.r));
  const fresh=d=>scope==='all'&&F.length>90&&dn(t)-dn(d)<7?' <em>Nouveau</em>':'';
  let o=REC.map(([n,i,dir,u,d,only,sub],k)=>{const val=x=>Array.isArray(i)?(num(x.r[i[0]])&&num(x.r[i[1]])?x.r[i[0]]-x.r[i[1]]:null):x.r[i];
-  const q=(only?fu:al).map(x=>({d:x.d,v:val(x)})).filter(x=>num(x.v)&&!(i===RR&&x.v<=0)&&!((i===SU||i===UV)&&x.v<=0)).sort((a,b)=>dir*(b.v-a.v)||(a.d<b.d?-1:1)).slice(0,5);if(!q.length)return'';
+  const q=(only?fu.filter(x=>!x.edge):al).map(x=>({d:x.d,v:val(x)})).filter(x=>num(x.v)&&!(i===RR&&x.v<=0)&&!((i===SU||i===UV)&&x.v<=0)).sort((a,b)=>dir*(b.v-a.v)||(a.d<b.d?-1:1)).slice(0,5);if(!q.length)return'';
   const ig=Array.isArray(i)?i.join():i;
   return`<details data-r="${k}"${open.has(''+k)?' open':''}><summary><span>${n}</span><b>${f(q[0].v,d)}${u}</b><small>${sub?sub+', ':''}${long(q[0].d)}${fresh(q[0].d)}</small></summary><ol>${q.map(x=>`<li><span>${long(x.d)}</span>${f(x.v,d)}${u}<button data-ig="${x.d}|${ig}" aria-label="Écarter la valeur du ${long(x.d)}">Écarter</button></li>`).join('')}</ol></details>`}).join('');
  const run2=(n,ok)=>{let best=null,c=null;for(const x of fu){if(num(x.r[RR])&&ok(x.r[RR])){c=c&&x.n===c.e+1?{s:c.s,e:x.n}:{s:x.n,e:x.n};if(!best||c.e-c.s>best.e-best.s)best=c}else c=null}const len=best?best.e-best.s+1:0;return len>1?`<details><summary><span>${n}</span><b>${len} jours</b><small>Du ${long(ds(best.s))} au ${long(ds(best.e))}</small></summary></details>`:''};
@@ -306,8 +334,10 @@ function records(){
 const tap=(id,fn)=>$(id).addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k){fn(k);const x=$(id).scrollLeft;render();$(id).scrollLeft=x;$(id).querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})}});
 tap('mets',k=>metric=k);tap('span',k=>span=k);tap('scope',k=>scope=k);
 $('recs').addEventListener('click',e=>{const k=e.target.dataset.ig;if(!k)return;const[d,i]=k.split('|');for(const c of i.split(','))if(!H.ign.includes(d+'|'+c))H.ign.push(d+'|'+c);save();render()});
+$('flist').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;const[a,b]=z.split('-').map(Number);H.keep=[...(H.keep||[])];for(let n=a;n<=b;n++)H.keep.push(ds(n));save();render()});
+$('fback').addEventListener('click',()=>{H.keep=[];save();render()});
 $('back').addEventListener('click',()=>{H.ign=[];save();render()});
-$('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).sort().map(d=>d+';'+H.days[d].map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-station.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+$('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-station.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 
 function start(){run++;syncing=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;cur=null;day=[];liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=demo;
  if(demo)sample();else H={...blank(),...read(hk(),{})};render();scrollTo(0,0);if(demo)return;
