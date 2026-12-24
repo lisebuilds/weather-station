@@ -33,23 +33,32 @@ section{padding-block:30px;border-top:1px solid var(--rule)}
 #setup input{display:block;width:100%;height:48px;margin-top:6px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#10233f}
 #setup small{display:block;font-size:14px;color:var(--soft);margin-top:8px}
 #setup a{color:#fff}
+#setup input[type=date]{color-scheme:light}
 #setup .act{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 #setup .go{background:#fff;color:#1b55a8;border-color:#fff;font-weight:600}
 </style>
 <main id="setup" hidden><form class="in" id="form">
-<h1>Connecter votre station</h1>
-<p>À faire une seule fois sur ce téléphone.</p>
-<label for="sid">Identifiant de la station</label><input id="sid" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ISOMEW123">
-<label for="key">Clé API Wunderground</label><input id="key" type="password" required autocomplete="off" spellcheck="false">
-<small>Les deux se trouvent dans votre compte : <a href="https://www.wunderground.com/member/api-keys" target="_blank" rel="noopener">wunderground.com/member/api-keys</a> et My Devices. La clé reste dans ce navigateur et n’est envoyée qu’à api.weather.com.</small>
-<div class="act"><button class="go">Connecter</button><button type="button" id="demo">Voir un exemple</button></div>
+<h1 id="fh"></h1>
+<p id="fp"></p>
+<label for="nm">Nom affiché (facultatif)</label><input id="nm" autocomplete="off" maxlength="30" placeholder="Chez papa">
+<label for="sid">Identifiant de la station (Station ID)</label><input id="sid" name="username" required autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="ICORBE12">
+<small>Il commence en général par I et se trouve dans <a href="https://www.wunderground.com/member/devices" target="_blank" rel="noopener">My Devices</a>. Ce n’est pas la « Station Key ».</small>
+<label for="key">Clé API Wunderground</label><input id="key" name="password" type="password" autocomplete="current-password" spellcheck="false">
+<small id="kh"></small>
+<label for="from">Ignorer les données avant le (facultatif)</label><input id="from" type="date" min="2000-01-01">
+<small>Utile si la station a été déplacée ou mal placée au début.</small>
+<div class="act"><button class="go" id="ok"></button><button type="button" id="cancel">Annuler</button><button type="button" id="demo">Voir un exemple</button><button type="button" id="del">Retirer cette station</button></div>
 </form></main>
 
 <div id="app" hidden>
 <style>
-header{background:var(--sky);color:var(--on);padding-block:14px 26px}
+header{background:var(--sky);color:var(--on);padding-block:0 26px}
+#tabs{display:flex;gap:4px;overflow-x:auto;margin:0 -16px 14px;padding:8px 16px 0;background:#00000030;scrollbar-width:none}
+#tabs button{flex:none;border:0;border-radius:10px 10px 0 0;color:var(--soft);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs [aria-current]{background:var(--sky);color:#fff;font-weight:600}
+#tabs button:focus-visible{outline-offset:-3px}
 .top{display:flex;gap:10px;align-items:center}
-.top div{margin-right:auto}.top h1{font-size:19px;font-weight:500;line-height:1.2}
+.top button{flex:none}.top div{margin-right:auto}@media(max-width:420px){.top{gap:8px}.top button{padding:0 12px;font-size:15px}}.top h1{font-size:19px;font-weight:500;line-height:1.2}
 .top p{font-size:14px;color:var(--soft)}
 #msg{background:#fff;color:#8f2412;border-radius:8px;padding:10px 14px;margin-top:12px}
 .now{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;margin-top:20px}
@@ -57,8 +66,25 @@ header{background:var(--sky);color:var(--on);padding-block:14px 26px}
 #cond{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:16px;margin-top:24px}
 #cond dt,#cond span{font-size:14px;color:var(--soft)}#cond dd{line-height:1.25}
 #cond b{display:block;font-size:25px;font-weight:400}#cond small{font-size:15px;color:var(--soft)}
+@media(min-width:1000px){
+.in{max-width:1280px;padding-inline:32px}
+#tabs{margin-inline:0;padding-inline:8px;border-radius:0 0 12px 12px}
+header .in{display:grid;grid-template-columns:auto 1fr;gap:0 56px;align-items:end}
+#cond dt{white-space:nowrap}#tabs,.top,#msg{grid-column:1/-1}.now{flex-wrap:nowrap;white-space:nowrap}
+#cond{grid-template-columns:repeat(5,minmax(0,1fr))}
+main.in{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);column-gap:56px;align-items:start;grid-template-rows:repeat(4,auto) 1fr}
+#hist{grid-row:1}#frz{grid-row:2}#mets{grid-row:3}#s1{grid-row:4}#s2{grid-row:5}
+#hist,#frz,#mets{grid-column:1/-1}
+main.in .pick{margin-inline:0;padding-inline:4px}
+#s1,#s2{grid-column:1}#s3{grid-column:2;grid-row:4/span 2;border:0;padding-top:22px!important}
+#chart{height:380px!important}#scope{flex-wrap:wrap}
+#grid{margin-inline:0!important;padding-inline:0!important}#grid tbody th{left:0!important}
+#flist{columns:2;column-gap:56px}#flist li{break-inside:avoid}}
+@media(min-width:1000px) and (max-width:1240px){#cond{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(hover:hover){button:not([aria-pressed=true]):not([aria-current]):not(.go):hover{background:color-mix(in srgb,currentColor 12%,transparent)}#recs summary:hover span{text-decoration:underline}}
 </style>
 <header><div class="in">
+<nav id="tabs" aria-label="Stations"></nav>
 <div class="top"><div><h1 id="name"></h1><p id="when" role="status"></p></div><button id="ref">Actualiser</button><button id="set" aria-label="Réglages de la station">Réglages</button></div>
 <p id="msg" role="alert" hidden></p>
 <div class="now"><div id="temp"></div><div><p id="feel"></p><p id="hilo"></p></div></div>
@@ -87,7 +113,7 @@ header{background:var(--sky);color:var(--on);padding-block:14px 26px}
 <p id="hist" role="status"></p>
 <details id="frz" hidden><summary id="fsum"></summary><p class="note">La station répétait les mêmes valeurs. Ces jours comptent comme une absence de données. La veille et le lendemain gardent leurs extrêmes, mais pas leurs moyennes.</p><ul id="flist"></ul><button id="fback" hidden style="margin-top:10px">Écarter à nouveau les périodes gardées</button></details>
 <div class="pick" id="mets"></div>
-<section style="border:0;padding-top:22px"><h2>Tendances</h2><p id="say"></p>
+<section id="s1" style="border:0;padding-top:22px"><h2>Tendances</h2><p id="say"></p>
 <div class="seg" id="span"></div>
 <p id="read"></p><svg id="chart" role="img"></svg><p class="note" id="leg"></p></section>
 
@@ -99,7 +125,7 @@ header{background:var(--sky);color:var(--on);padding-block:14px 26px}
 #grid tbody th{position:sticky;left:-16px;background:var(--bg);text-align:left;font-weight:400;padding:0 8px 0 0;width:58px}
 #grid .y td,#grid .y th{font-weight:600}#grid .y td{border-top:2px solid var(--rule)}
 </style>
-<section><h2>Mois par mois</h2><p class="note" id="gsub"></p><div id="grid" tabindex="0" role="region" aria-label="Tableau mois par mois"></div><p class="note" id="gnote"></p></section>
+<section id="s2"><h2>Mois par mois</h2><p class="note" id="gsub"></p><div id="grid" tabindex="0" role="region" aria-label="Tableau mois par mois"></div><p class="note" id="gnote"></p></section>
 
 <style>
 #recs{margin-top:10px}
@@ -113,7 +139,7 @@ header{background:var(--sky);color:var(--on);padding-block:14px 26px}
 #recs li button{font-size:14px;border-color:var(--rule)}
 .end{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 </style>
-<section style="padding-bottom:50px"><h2>Records</h2><div class="pick" id="scope" style="margin-top:12px"></div><p class="note">Touchez un record pour voir les cinq premiers et écarter une valeur fausse.</p><div id="recs"></div>
+<section id="s3" style="padding-bottom:50px"><h2>Records</h2><div class="pick" id="scope" style="margin-top:12px"></div><p class="note">Ouvrez un record pour voir les cinq premiers et écarter une valeur fausse.</p><div id="recs"></div>
 <div class="end"><button id="back" hidden></button><button id="csv">Télécharger l’historique (CSV)</button></div></section>
 </main></div>
 
@@ -133,8 +159,8 @@ const mon=s=>new Date(s.slice(0,7)+'-15T12:00Z').toLocaleDateString('fr-FR',{mon
 const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 /* colonnes d'une journée */
 const TX=0,TN=1,TA=2,HX=3,HN=4,HA=5,WA=6,GU=7,PX=8,PN=9,RR=10,SU=11,UV=12;
-/* avant cette date la station était mal placée : tout est ignoré */
-const DEBUT='2021-09-01';
+/* tout ce qui précède la date choisie pour la station est ignoré */
+const from=()=>(!demo&&cfg.from)||'2000-01-01';
 const COLS=['temp_max_C','temp_min_C','temp_moy_C','humidite_max','humidite_min','humidite_moy','vent_moy_kmh','rafale_max_kmh','pression_max_hPa','pression_min_hPa','pluie_mm','ensoleillement_max_Wm2','uv_max'];
 const LIM=[[-50,55],[-50,55],[-50,55],[1,100],[1,100],[1,100],[0,200],[0,250],[870,1085],[870,1085],[0,500],[0,1800],[0,20]];
 const mid=(a,b)=>num(a)&&num(b)?(a+b)/2:null;
@@ -146,7 +172,10 @@ const M={
  press:{n:'Pression',u:'hPa',d:0,v:r=>mid(r[PX],r[PN]),lo:PN,hi:PX,p:'press',band:'de la minimale à la maximale'},
  sun:{n:'Soleil',u:'W/m²',d:0,v:r=>r[SU],p:'sun',zero:1}};
 const SP={d:'Jour',m:'30 jours',y:'1 an',a:'Tout'};
-let cfg=read('pws-dash',{}),demo=false,H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
+/* S : stations de cet appareil. L'ancienne version n'en gardait qu'une, dont les données valent depuis septembre 2021 */
+let S=read('pws-dash',{});if(!Array.isArray(S.list))S={list:S.sid&&S.key?[{sid:S.sid,key:S.key,from:'2021-09-01'}]:[],cur:0};
+const L={},saveS=()=>write('pws-dash',S),label=x=>x.name||x.hood||x.sid;
+let cfg=S.list[S.cur]||S.list[0]||{},demo=false,H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
 const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[],keep:[]});
 const hk=()=>'pws-hist-'+cfg.sid,save=()=>{if(!demo)saved=write(hk(),H)};
 const localToday=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -171,8 +200,9 @@ async function live(){
  if(demo)return;const me=run;$('ref').disabled=true;
  const s=await Promise.allSettled([get('observations/current',{}),get('observations/all/1day',{})]);
  if(me!==run)return;$('ref').disabled=false;liveErr='';
- if(s[0].status==='fulfilled'){if(s[0].value[0])cur=s[0].value[0];else liveErr='La station n’a rien envoyé depuis une heure.'}else liveErr=s[0].reason.message;
+ if(s[0].status==='fulfilled'){if(s[0].value[0]){cur=s[0].value[0];if(cur.neighborhood&&cur.neighborhood!==cfg.hood){cfg.hood=cur.neighborhood;saveS()}}else liveErr='La station n’a rien envoyé depuis une heure.'}else liveErr=s[0].reason.message;
  if(s[1].status==='fulfilled'){const p=s[1].value.map(point).filter(x=>x.h!==null);if(p.length)day=p}else liveErr||=s[1].reason.message;
+ L[cfg.sid]={cur,day};
  render();
 }
 /* historique : un appel par mois (31 jours au plus), du plus récent au plus ancien */
@@ -183,12 +213,12 @@ async function sync(){
   for(const x of o){const d=(x.obsTimeLocal||'').slice(0,10),r=dayRow(x);if(d>=a&&d<=b&&r.some(num)){H.days[d]=r;n++}}return n};
  try{
   const y=ds(dn(localToday())-1);
-  if(H.last&&H.last<y){let a=ds(dn(H.last)-2);while(a<=y){const b=ds(Math.min(dn(a)+30,dn(y)));if(await month(a,b)<0)return;a=ds(dn(b)+1);await wait(PAUSE)}H.last=y;save()}
+  if(H.last&&H.last<y){let a=ds(dn(H.last)-2);while(a<=y){const b=ds(Math.min(dn(a)+30,dn(y)));if(await month(a,b)<0)return;a=ds(dn(b)+1);await wait(PAUSE);if(me!==run)return}H.last=y;save()}
   H.next??=y;
-  if(H.next<DEBUT)H.done=true;
+  H.done=H.empty>=12||H.next<from();
   while(!H.done){
    const b=H.next,a=b.slice(0,8)+'01',n=await month(a,b);if(n<0)return;
-   H.last??=y;H.empty=n?0:H.empty+1;H.next=ds(dn(a)-1);if(H.empty>=12||H.next<DEBUT)H.done=true;
+   H.last??=y;H.empty=n?0:H.empty+1;H.next=ds(dn(a)-1);if(H.empty>=12||H.next<from())H.done=true;
    save();render();if(!H.done)await wait(PAUSE);if(me!==run)return;
   }
  }catch(e){if(me===run)histErr=e.message}
@@ -213,7 +243,7 @@ let F=[],T=null,Z=[];
 function thaw(){
  const keep=new Set(H.keep||[]),out=[],bad=new Set;let pr=null;Z=[];
  const same=(a,b,ks)=>ks.every(k=>a[k]===b[k])&&ks.filter(k=>num(a[k])).length>=ks.length-2;
- for(const d of Object.keys(H.days).filter(d=>d>=DEBUT&&d<today()).sort()){
+ for(const d of Object.keys(H.days).filter(d=>d>=from()&&d<today()).sort()){
   const r=H.days[d],n=dn(d),nx=pr&&n-pr.n<=3;
   const flat=num(r[TX])&&r[TX]===r[TN]&&(r[HX]===r[HN]);
   const copy=nx&&num(r[TX])&&same(r,pr.r,[TX,TN,TA,HX,HN,HA,GU]);
@@ -246,7 +276,8 @@ function render(){prep();now();$('mets').innerHTML=Object.entries(M).map(([k,m])
 
 function now(){
  const x=cur?.metric||{},e=liveErr||histErr;$('msg').hidden=!e;$('msg').textContent=e;
- $('name').textContent=demo?'Station d’exemple':cur?.neighborhood||cfg.sid;
+ $('name').textContent=demo?'Station d’exemple':label(cfg);
+ $('tabs').hidden=demo;$('tabs').innerHTML=S.list.map((x,i)=>`<button data-t="${i}"${x===cfg?' aria-current="page"':''}>${esc(label(x))}</button>`).join('')+'<button data-t="+">+ Ajouter une station</button>';
  $('when').textContent=demo?'Données fictives':cur?`Relevé ${cur.obsTimeLocal?.slice(0,10)===localToday()?'de':'du '+short(cur.obsTimeLocal.slice(0,10))+' à'} ${cur.obsTimeLocal.slice(11,16)}`:'Pas encore de relevé';
  $('temp').textContent=num(x.temp)?f(x.temp)+'°':'–';
  const fe=num(x.temp)?(num(x.windChill)&&x.windChill<x.temp?x.windChill:num(x.heatIndex)&&x.heatIndex>x.temp?x.heatIndex:x.temp):null;
@@ -254,7 +285,7 @@ function now(){
  const p=day.filter(a=>num(a.press)),l=p.at(-1),o=l&&p.filter(a=>a.h<=l.h-3).at(-1),dp=o?l.press-o.press:null;
  const dir=num(cur?.winddir)?['du nord','du nord-est','de l’est','du sud-est','du sud','du sud-ouest','de l’ouest','du nord-ouest'][Math.round(cur.winddir/45)%8]:'';
  const b=(n,v,u,s)=>`<div><dt>${n}</dt><dd><b>${v} <small>${u}</small></b><span>${s}</span></dd></div>`;
- $('cond').innerHTML=b('Pluie du jour',f(x.precipTotal),'mm',x.precipRate>0?`${f(x.precipRate)} mm/h en ce moment`:'Pas de pluie en ce moment')+b('Vent '+dir,f(x.windSpeed),'km/h',`Rafales ${f(x.windGust)} km/h`)+b('Humidité',f(cur?.humidity,0),'%',`Point de rosée ${f(x.dewpt)}°`)+b('Pression',f(x.pressure,0),'hPa',dp===null?'Tendance après 3 heures':Math.abs(dp)<1?'Stable sur 3 heures':`${dp>0?'En hausse':'En baisse'} de ${f(Math.abs(dp))} en 3 heures`)+b('Soleil',f(cur?.solarRadiation,0),'W/m²',`Indice UV ${f(cur?.uv,0)}`);
+ $('cond').innerHTML=b('Pluie du jour',f(x.precipTotal),'mm',x.precipRate>0?`${f(x.precipRate)} mm/h en ce moment`:num(x.precipRate)?'Il ne pleut pas':'Pas de relevé')+b('Vent '+dir,f(x.windSpeed),'km/h',`Rafales ${f(x.windGust)} km/h`)+b('Humidité',f(cur?.humidity,0),'%',`Point de rosée ${f(x.dewpt)}°`)+b('Pression',f(x.pressure,0),'hPa',dp===null?'Tendance après 3 h':Math.abs(dp)<1?'Stable sur 3 h':`${dp>0?'En hausse':'En baisse'} de ${f(Math.abs(dp))} en 3 h`)+b('Soleil',f(cur?.solarRadiation,0),'W/m²',`Indice UV ${f(cur?.uv,0)}`);
 }
 
 function say(){
@@ -278,7 +309,7 @@ function series(){
  return[...b].map(([k,r])=>{const a=agg(m,r);return a&&{x:k,v:a.v,lo:m.lo!=null?mean(r,m.lo):null,hi:m.hi==null?null:metric==='wind'?Math.max(...r.map(z=>z.r[m.hi]??-1)):mean(r,m.hi),t:span==='m'?short(ds(k)):span==='y'?'Semaine jusqu’au '+short(ds(k)):mon(ds(k))}}).filter(Boolean)}
 
 function draw(){
- const el=$('chart'),w=el.clientWidth,h=270,m=M[metric],s=series(),L=46,R=8,TT=12,B=26;C=null;if(!w)return;
+ const el=$('chart'),w=el.clientWidth,h=el.clientHeight,m=M[metric],s=series(),L=46,R=8,TT=12,B=26;C=null;if(!w)return;
  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.setAttribute('aria-label',`${m.n}, ${SP[span]}`);
  if(s.length<2){$('read').textContent='';$('leg').textContent='';el.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle">Pas assez de mesures pour un graphique</text>`;return}
  const bar=m.sum&&span!=='d',band=m.lo!=null&&span!=='d',per={m:'jour',y:'semaine',a:'mois'}[span];
@@ -340,18 +371,33 @@ $('recs').addEventListener('click',e=>{const k=e.target.dataset.ig;if(!k)return;
 $('flist').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;const[a,b]=z.split('-').map(Number);H.keep=[...(H.keep||[])];for(let n=a;n<=b;n++)H.keep.push(ds(n));save();render()});
 $('fback').addEventListener('click',()=>{H.keep=[];save();render()});
 $('back').addEventListener('click',()=>{H.ign=[];save();render()});
-$('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).filter(d=>d>=DEBUT).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-station.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+$('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).filter(d=>d>=from()).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-'+(demo?'exemple':cfg.sid)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 
-function start(){run++;syncing=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;cur=null;day=[];liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=demo;
- if(demo)sample();else H={...blank(),...read(hk(),{})};render();scrollTo(0,0);if(demo)return;
+function start(){run++;syncing=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;
+ if(!demo){cfg=S.list[S.cur]||S.list[0];S.cur=S.list.indexOf(cfg);saveS()}
+ cur=L[cfg.sid]?.cur||null;day=L[cfg.sid]?.day||[];liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=demo;
+ $('recs').innerHTML='';if(demo)sample();else H={...blank(),...read(hk(),{})};render();if(demo)return;
  live().then(()=>sync());timer=setInterval(()=>{if(!document.hidden){live();sync()}},3e5)}
-$('form').addEventListener('submit',e=>{e.preventDefault();demo=false;cfg={sid:$('sid').value.trim().toUpperCase(),key:$('key').value.trim()};write('pws-dash',cfg);start()});
+/* réglages : ed = station modifiée, null = nouvelle */
+let ed=null;
+function setup(x){run++;syncing=false;clearInterval(timer);ed=x||null;const first=!S.list.length;$('app').hidden=true;$('setup').hidden=false;scrollTo(0,0);
+ $('fh').textContent=ed?'Réglages de la station':first?'Connecter votre station':'Ajouter une station';
+ $('fp').textContent=ed?label(ed):'À faire une seule fois sur cet appareil.';
+ $('ok').textContent=ed?'Enregistrer':first?'Connecter':'Ajouter';$('cancel').hidden=first;$('demo').hidden=!first;$('del').hidden=!ed;$('del').textContent='Retirer cette station';
+ $('nm').value=ed?.name||'';$('sid').value=ed?.sid||'';$('key').value=ed?.key||'';$('from').value=ed?.from||'';$('from').max=localToday();
+ $('key').required=first||!!ed;$('kh').innerHTML=(first||ed?'':'Laissez vide pour utiliser la même clé que votre première station. ')+'À créer sur <a href="https://www.wunderground.com/member/api-keys" target="_blank" rel="noopener">wunderground.com/member/api-keys</a>. Elle reste dans ce navigateur et n’est envoyée qu’à api.weather.com.'}
+$('form').addEventListener('submit',e=>{e.preventDefault();const sid=$('sid').value.trim().toUpperCase(),n={sid,key:$('key').value.trim()||S.list[0]?.key,name:$('nm').value.trim(),from:$('from').value};
+ let t=ed||S.list.find(x=>x.sid===sid);if(t){if(t.sid!==sid)delete t.hood;Object.assign(t,n);S.list=S.list.filter(x=>x===t||x.sid!==sid)}else S.list.push(t=n);
+ S.cur=S.list.indexOf(t);demo=false;try{navigator.storage?.persist?.().catch(()=>{})}catch{}start()});
+$('cancel').addEventListener('click',start);
+$('del').addEventListener('click',()=>{if($('del').textContent!=='Confirmer le retrait'){$('del').textContent='Confirmer le retrait';return}
+ try{localStorage.removeItem('pws-hist-'+ed.sid)}catch{}S.list=S.list.filter(x=>x!==ed);S.cur=0;saveS();if(S.list.length)start();else{cfg={};setup()}});
+$('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t==='+')setup();else if(t&&S.list[t]!==cfg){S.cur=+t;start();$('tabs').querySelector('[aria-current]')?.focus({preventScroll:true})}});
 $('demo').addEventListener('click',()=>{demo=true;start()});
-const setup=()=>{run++;clearInterval(timer);$('app').hidden=true;$('setup').hidden=false;$('sid').value=cfg.sid||'';$('key').value=cfg.key||''};
-$('set').addEventListener('click',setup);$('ref').addEventListener('click',()=>{live();sync()});
+$('set').addEventListener('click',()=>{const d=demo;demo=false;setup(d?null:cfg)});$('ref').addEventListener('click',()=>{live();sync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo&&!$('app').hidden){live();sync()}});
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(H&&w!==lw){lw=w;draw()}});ro.observe($('chart'));
-cfg.sid&&cfg.key?start():setup();
+S.list.length?start():setup();
 }
 </script>
 </body>
