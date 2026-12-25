@@ -69,13 +69,13 @@ header{background:var(--sky);color:var(--on);padding-block:0 26px}
 @media(min-width:1000px){
 .in{max-width:1280px;padding-inline:32px}
 #tabs{margin-inline:0;padding-inline:8px;border-radius:0 0 12px 12px}
-header .in{display:grid;grid-template-columns:auto 1fr;gap:0 56px;align-items:end}
+#ohead{display:grid;grid-template-columns:auto 1fr;gap:0 56px;align-items:end}
 #cond dt{white-space:nowrap}#tabs,.top,#msg{grid-column:1/-1}.now{flex-wrap:nowrap;white-space:nowrap}
 #cond{grid-template-columns:repeat(5,minmax(0,1fr))}
-main.in{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);column-gap:56px;align-items:start;grid-template-rows:repeat(4,auto) 1fr}
+#one{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);column-gap:56px;align-items:start;grid-template-rows:repeat(4,auto) 1fr}
 #hist{grid-row:1}#frz{grid-row:2}#mets{grid-row:3}#s1{grid-row:4}#s2{grid-row:5}
 #hist,#frz,#mets{grid-column:1/-1}
-main.in .pick{margin-inline:0;padding-inline:4px}
+main.in .pick,#cspan{margin-inline:0;padding-inline:4px}
 #s1,#s2{grid-column:1}#s3{grid-column:2;grid-row:4/span 2;border:0;padding-top:22px!important}
 #chart{height:380px!important}#scope{flex-wrap:wrap}
 #grid{margin-inline:0!important;padding-inline:0!important}#grid tbody th{left:0!important}
@@ -87,10 +87,10 @@ main.in .pick{margin-inline:0;padding-inline:4px}
 <nav id="tabs" aria-label="Stations"></nav>
 <div class="top"><div><h1 id="name"></h1><p id="when" role="status"></p></div><button id="ref">Actualiser</button><button id="set" aria-label="Réglages de la station">Réglages</button></div>
 <p id="msg" role="alert" hidden></p>
-<div class="now"><div id="temp"></div><div><p id="feel"></p><p id="hilo"></p></div></div>
-<dl id="cond"></dl>
+<div id="chead" hidden></div><div id="ohead"><div class="now"><div id="temp"></div><div><p id="feel"></p><p id="hilo"></p></div></div>
+<dl id="cond"></dl></div>
 </div></header>
-<main class="in">
+<main class="in" id="one">
 
 <style>
 #hist{padding:14px 0;color:var(--mute);font-size:15px}
@@ -111,7 +111,7 @@ main.in .pick{margin-inline:0;padding-inline:4px}
 #frz button{border-color:var(--rule);font-size:14px;flex:none}
 </style>
 <p id="hist" role="status"></p>
-<details id="frz" hidden><summary id="fsum"></summary><p class="note">La station répétait les mêmes valeurs. Ces jours comptent comme une absence de données. La veille et le lendemain gardent leurs extrêmes, mais pas leurs moyennes.</p><ul id="flist"></ul><button id="fback" hidden style="margin-top:10px">Écarter à nouveau les périodes gardées</button></details>
+<details id="frz" hidden><summary id="fsum"></summary><p class="note" id="fq"></p><p class="note" id="fz">La station répétait les mêmes valeurs. Ces jours comptent comme une absence de données. La veille et le lendemain gardent leurs extrêmes, mais pas leurs moyennes.</p><ul id="flist"></ul><button id="fback" hidden style="margin-top:10px">Écarter à nouveau les périodes gardées</button></details>
 <div class="pick" id="mets"></div>
 <section id="s1" style="border:0;padding-top:22px"><h2>Tendances</h2><p id="say"></p>
 <div class="seg" id="span"></div>
@@ -141,7 +141,26 @@ main.in .pick{margin-inline:0;padding-inline:4px}
 </style>
 <section id="s3" style="padding-bottom:50px"><h2>Records</h2><div class="pick" id="scope" style="margin-top:12px"></div><p class="note">Ouvrez un record pour voir les cinq premiers et écarter une valeur fausse.</p><div id="recs"></div>
 <div class="end"><button id="back" hidden></button><button id="csv">Télécharger l’historique (CSV)</button></div></section>
-</main></div>
+</main>
+<style>
+#chead{margin-top:20px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:640px}
+.duo b{display:block;font-size:clamp(50px,15vw,92px);font-weight:300;line-height:1;letter-spacing:-.03em}
+.duo span{display:block;font-size:15px;color:var(--soft)}#chead>p{font-size:19px;margin-top:14px}
+.k{display:inline-block;width:18px;height:4px;border-radius:2px;background:var(--blue);vertical-align:middle;margin-right:6px}.k.b{background:var(--warm)}
+#cmp section:first-of-type{border:0}#csay{font-size:19px;line-height:1.35;margin-top:14px}
+#cleg{display:flex;gap:20px;flex-wrap:wrap;margin-top:6px}#cread{font-weight:500;min-height:48px;margin-top:6px}
+#cchart{display:block;width:100%;height:270px;touch-action:pan-y}#cchart text{fill:var(--mute);font-size:13px}
+#cmp table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+#cmp th{font-weight:400;text-align:left;color:var(--mute)}#cmp thead th{font-weight:500;color:var(--ink);padding-bottom:8px}
+#cmp td,#cmp tbody th{border-top:1px solid var(--rule);padding:9px 8px 9px 0;vertical-align:top}#cmp td b{font-size:19px;font-weight:500;white-space:nowrap}#cmp td small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:480px){#cmp table{font-size:14px}#cmp td b{font-size:17px}#cmp td,#cmp tbody th{padding-right:5px}#cyear thead th{font-size:13px}}
+#cyear tbody th{color:var(--ink)}#cfacts{padding:0;margin:12px 0 0;list-style:none}#cfacts li{border-top:1px solid var(--rule);padding:11px 0}
+@media(min-width:1000px){#cchart{height:380px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}.cols section{border-top:1px solid var(--rule)}}
+</style>
+<main class="in" id="cmp" hidden><p class="note" id="chist" role="status" style="padding-top:14px"></p>
+<section style="padding-top:16px"><h2>L’une face à l’autre</h2><div class="pick" id="cmets" style="margin-top:12px"></div><p id="csay"></p><div class="seg" id="cspan"></div><div id="cleg"></div><p id="cread"></p><svg id="cchart" role="img"></svg><p class="note" id="cnote"></p></section>
+<div class="cols"><section><h2>Records</h2><table id="crec"></table></section>
+<div><section><h2>Année par année</h2><table id="cyear"></table><p class="note" id="cyn"></p></section><section><h2>Quand elles se distinguent</h2><ul id="cfacts"></ul></section></div></div></main></div>
 
 <script>
 {
@@ -155,6 +174,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const dn=s=>Date.UTC(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8,10))/864e5,ds=n=>new Date(n*864e5).toISOString().slice(0,10);
 const long=s=>new Date(s+'T12:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).replace(/^1 /,'1er ');
 const short=s=>new Date(s+'T12:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'}).replace(/^1 /,'1er ');
+const short2=s=>new Date(s+'T12:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'numeric',year:'2-digit',timeZone:'UTC'});
 const mon=s=>new Date(s.slice(0,7)+'-15T12:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
 const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 /* colonnes d'une journée */
@@ -162,7 +182,7 @@ const TX=0,TN=1,TA=2,HX=3,HN=4,HA=5,WA=6,GU=7,PX=8,PN=9,RR=10,SU=11,UV=12;
 /* tout ce qui précède la date choisie pour la station est ignoré */
 const from=()=>(!demo&&cfg.from)||'2000-01-01';
 const COLS=['temp_max_C','temp_min_C','temp_moy_C','humidite_max','humidite_min','humidite_moy','vent_moy_kmh','rafale_max_kmh','pression_max_hPa','pression_min_hPa','pluie_mm','ensoleillement_max_Wm2','uv_max'];
-const LIM=[[-50,55],[-50,55],[-50,55],[1,100],[1,100],[1,100],[0,200],[0,250],[870,1085],[870,1085],[0,500],[0,1800],[0,20]];
+const LIM=[[-50,55],[-50,55],[-50,55],[1,100],[1,100],[1,100],[0,200],[0,250],[850,1150],[850,1150],[0,500],[0,1800],[0,20]];
 const mid=(a,b)=>num(a)&&num(b)?(a+b)/2:null;
 const M={
  temp:{n:'Température',u:'°C',d:1,v:r=>r[TA],lo:TN,hi:TX,p:'temp',band:'de la minimale à la maximale'},
@@ -179,8 +199,8 @@ const BASE=[{sid:'ICORBE34',name:'Corbera',from:'2021-09-01'},{sid:'ILANTR3'}];
 for(const b of BASE)if(!S.list.some(x=>x.sid===b.sid)&&!S.gone?.includes(b.sid))S.list.push({...b});
 const key=()=>cfg.key||S.list.find(x=>x.key)?.key||'';
 const L={},saveS=()=>write('pws-dash',S),label=x=>x.name||x.hood||x.sid;
-let cfg=S.list[S.cur]||S.list[0]||{},demo=false,H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
-const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[],keep:[]});
+let cfg=S.list[S.cur]||S.list[0]||{},demo=false,cmp=false,busy=false,Hs={},H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
+const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[],keep:[],v:2});
 const hk=()=>'pws-hist-'+cfg.sid,save=()=>{if(!demo)saved=write(hk(),H)};
 const localToday=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const today=()=>{const a=(cur?.obsTimeLocal||'').slice(0,10),b=localToday();return /^\d{4}-/.test(a)&&Math.abs(dn(a)-dn(b))<2?a:b};
@@ -207,7 +227,7 @@ async function live(){
  if(s[0].status==='fulfilled'){if(s[0].value[0]){cur=s[0].value[0];if(cur.neighborhood&&cur.neighborhood!==cfg.hood){cfg.hood=cur.neighborhood;saveS()}}else liveErr='La station n’a rien envoyé depuis une heure.'}else liveErr=s[0].reason.message;
  if(s[1].status==='fulfilled'){const p=s[1].value.map(point).filter(x=>x.h!==null);if(p.length)day=p}else liveErr||=s[1].reason.message;
  L[cfg.sid]={cur,day};
- for(const x of S.list)if(x!==cfg&&!x.name&&!x.hood&&!x.asked){x.asked=1;get('observations/current',{stationId:x.sid}).then(o=>{if(o[0]?.neighborhood){x.hood=o[0].neighborhood;saveS();if(!$('app').hidden)now()}}).catch(()=>{}).finally(()=>{delete x.asked;saveS()})}
+ for(const x of S.list)if(x!==cfg&&!x.name&&!x.hood&&!x.asked){x.asked=1;get('observations/current',{stationId:x.sid}).then(o=>{if(o[0]?.neighborhood){x.hood=o[0].neighborhood;saveS();if(!$('app').hidden)cmp?crender():now()}}).catch(()=>{}).finally(()=>{delete x.asked;saveS()})}
  render();
 }
 /* historique : un appel par mois (31 jours au plus), du plus récent au plus ancien */
@@ -241,15 +261,28 @@ function sample(){
 }
 
 /* jours complets, sans les valeurs écartées */
-let F=[],T=null,Z=[];
+let F=[],T=null,Z=[],Q=[];
+/* baromètre mal réglé jusqu'à cette date : on retire l'écart mesuré */
+const PFIX={ICORBE34:{until:'2026-01-13',off:62.5}};
+const fixP=()=>{const x=!demo&&PFIX[cfg.sid];return(d,r)=>{r=r.slice();if(x&&d<=x.until)for(const i of[PX,PN])r[i]=d<x.until&&num(r[i])?Math.round((r[i]-x.off)*100)/100:null;for(const i of[PX,PN])if(num(r[i])&&(r[i]<870||r[i]>1085))r[i]=null;return r}};
+const med=a=>{a=a.filter(num).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
+/* journées mesurées en partie seulement (nuit ou soirée seule) et pointes de pression isolées */
+function partial(rows){
+ Q=[];const by=new Map(rows.map(x=>[x.n,x])),near=(x,i)=>{const a=[];for(let k=-7;k<=7;k++)if(k)a.push(by.get(x.n+k)?.r[i]);return med(a)},was=new Set;
+ for(const x of rows){const r=x.r;if(!num(r[TX])||!num(r[TN]))continue;const su=near(x,SU),tn=near(x,TN);
+  const hole=k=>!by.has(x.n+k)||was.has(x.n+k);
+  if((num(r[SU])&&su>50&&r[SU]<.1*su)||(r[TX]-r[TN]<2&&num(r[GU])&&r[GU]<=4&&num(r[SU])&&su&&r[SU]<.8*su)||(num(tn)&&r[TN]-tn>4.5&&(hole(-1)||(hole(1)&&x!==rows.at(-1)))))was.add(x.n)}
+ return rows.map((x,i)=>{let q=x.r;for(const c of[PX,PN]){const a=by.get(x.n-1)?.r[c],b=by.get(x.n+1)?.r[c],v=x.r[c];if(num(a)&&num(b)&&num(v)&&(Math.min(v-a,v-b)>20||Math.max(v-a,v-b)<-20)){q=q.slice();q[c]=null}}
+  for(const[c,k,z]of[[UV,1.6,2],[SU,2,100]]){const e=near(x,c);if(num(e)&&num(x.r[c])&&x.r[c]>k*e+z){q=q.slice();q[c]=null}}/* pointes impossibles pour la saison */
+  if(was.has(x.n)){Q.push(x.d);q=q.map((v,c)=>c===RR||c===GU||c===PX||c===PN?v:null)}return q===x.r?x:{...x,r:q}})}
 /* Journées figées : capteur déconnecté, Wunderground répète la dernière valeur.
    Signe 1 : température (et humidité) sans aucune variation sur la journée.
    Signe 2 : copie exacte de la journée précédente. La pression, mesurée par la console, est jugée à part. */
 function thaw(){
- const keep=new Set(H.keep||[]),out=[],bad=new Set;let pr=null;Z=[];
+ const fp=fixP(),keep=new Set(H.keep||[]),out=[],bad=new Set;let pr=null;Z=[];
  const same=(a,b,ks)=>ks.every(k=>a[k]===b[k])&&ks.filter(k=>num(a[k])).length>=ks.length-2;
  for(const d of Object.keys(H.days).filter(d=>d>=from()&&d<today()).sort()){
-  const r=H.days[d],n=dn(d),nx=pr&&n-pr.n<=3;
+  const r=fp(d,H.days[d]),n=dn(d),nx=pr&&n-pr.n<=3;
   const flat=num(r[TX])&&r[TX]===r[TN]&&(r[HX]===r[HN]);
   const copy=nx&&num(r[TX])&&same(r,pr.r,[TX,TN,TA,HX,HN,HA,GU]);
   const pf=num(r[PX])&&(r[PX]===r[PN]||(nx&&r[PX]===pr.r[PX]&&r[PN]===pr.r[PN]));
@@ -261,7 +294,7 @@ function thaw(){
  }
  /* veille et lendemain : journées en partie figées, extrêmes gardés mais pas les moyennes */
  for(const x of out)if(!bad.has(x.n)&&(bad.has(x.n-1)||bad.has(x.n+1))){x.edge=1;x.r=x.r.map((v,i)=>i===TA||i===HA||i===WA?null:v)}
- return out}
+ return partial(out)}
 function prep(){
  const t=today(),ig=new Set(H.ign),cut=(d,r)=>{if(![...r.keys()].some(i=>ig.has(d+'|'+i)))return r;const o=r.map((v,i)=>ig.has(d+'|'+i)?null:v);if(o[TX]===null||o[TN]===null)o[TA]=null;return o};
  F=thaw().map(x=>({...x,r:cut(x.d,x.r)}));
@@ -272,17 +305,17 @@ function prep(){
 const agg=(m,rows)=>{const v=rows.map(x=>m.v(x.r)).filter(num);if(!v.length)return null;const s=v.reduce((a,b)=>a+b,0);return{v:m.sum?s:s/v.length,c:v.length}};
 const mean=(rows,i)=>{const v=rows.map(x=>x.r[i]).filter(num);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 
-function render(){prep();now();$('mets').innerHTML=Object.entries(M).map(([k,m])=>`<button data-k="${k}" aria-pressed="${k===metric}">${m.n}</button>`).join('');$('span').innerHTML=Object.entries(SP).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===span}">${n}</button>`).join('');
+function render(){if(cmp){crender();return}prep();now();$('mets').innerHTML=Object.entries(M).map(([k,m])=>`<button data-k="${k}" aria-pressed="${k===metric}">${m.n}</button>`).join('');$('span').innerHTML=Object.entries(SP).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===span}">${n}</button>`).join('');
  const n=F.length;
  $('hist').textContent=demo?'Données d’exemple, pas celles de votre station.':n?`${n.toLocaleString('fr-FR')} jours de mesures depuis le ${long(F[0].d)}.`+(H.done?'':histErr?' La suite sera chargée plus tard.':` Chargement en cours, remonté jusqu’à ${mon(H.next||F[0].d)}…`)+(saved?'':' Ce navigateur ne garde pas l’historique : il sera rechargé à chaque ouverture.'):Z.length&&H.done?'Toutes les journées trouvées sont figées.':H.done?'Aucun historique trouvé pour cette station.':histErr?'':'Chargement de l’historique…';
- const zt=Z.reduce((a,z)=>a+z.b-z.a+1,0),kp=(H.keep||[]).length;$('frz').hidden=!zt&&!kp;$('fsum').textContent=zt?`${zt.toLocaleString('fr-FR')} jour${zt>1?'s':''} figé${zt>1?'s':''} écarté${zt>1?'s':''}`:'Aucun jour figé écarté';$('fback').hidden=!kp;
+ const zt=Z.reduce((a,z)=>a+z.b-z.a+1,0),kp=(H.keep||[]).length;$('frz').hidden=!zt&&!kp&&!Q.length;$('fq').hidden=!Q.length;$('fq').textContent=`Journées mesurées en partie seulement, écartées sauf pour la pluie et les rafales : ${Q.map(short2).join(', ')}.`;$('fz').hidden=!zt&&!kp;$('fsum').textContent=[zt?`${zt.toLocaleString('fr-FR')} jour${zt>1?'s':''} figé${zt>1?'s':''}`:'',Q.length?`${Q.length} journée${Q.length>1?'s':''} partielle${Q.length>1?'s':''}`:''].filter(Boolean).join(' et ')+(zt||Q.length?' hors calculs':'Périodes gardées');$('fback').hidden=!kp;
  $('flist').innerHTML=Z.slice().reverse().map(z=>`<li><span>${z.a===z.b?long(ds(z.a)):`Du ${long(ds(z.a))} au ${long(ds(z.b))} (${z.b-z.a+1} jours)`}</span><button data-z="${z.a}-${z.b}">Garder</button></li>`).join('');
  say();grid();records();draw()}
 
 function now(){
  const x=cur?.metric||{},e=liveErr||histErr;$('msg').hidden=!e;$('msg').textContent=e;
  $('name').textContent=demo?'Station d’exemple':label(cfg);
- $('tabs').hidden=demo;$('tabs').innerHTML=S.list.map((x,i)=>`<button data-t="${i}"${x===cfg?' aria-current="page"':''}>${esc(label(x))}</button>`).join('')+'<button data-t="+">+ Ajouter une station</button>';
+ now.tabs();
  $('when').textContent=demo?'Données fictives':cur?`Relevé ${cur.obsTimeLocal?.slice(0,10)===localToday()?'de':'du '+short(cur.obsTimeLocal.slice(0,10))+' à'} ${cur.obsTimeLocal.slice(11,16)}`:'Pas encore de relevé';
  $('temp').textContent=num(x.temp)?f(x.temp)+'°':'–';
  const fe=num(x.temp)?(num(x.windChill)&&x.windChill<x.temp?x.windChill:num(x.heatIndex)&&x.heatIndex>x.temp?x.heatIndex:x.temp):null;
@@ -293,6 +326,7 @@ function now(){
  $('cond').innerHTML=b('Pluie du jour',f(x.precipTotal),'mm',x.precipRate>0?`${f(x.precipRate)} mm/h en ce moment`:num(x.precipRate)?'Il ne pleut pas':'Pas de relevé')+b('Vent '+dir,f(x.windSpeed),'km/h',`Rafales ${f(x.windGust)} km/h`)+b('Humidité',f(cur?.humidity,0),'%',`Point de rosée ${f(x.dewpt)}°`)+b('Pression',f(x.pressure,0),'hPa',dp===null?'Tendance après 3 h':Math.abs(dp)<1?'Stable sur 3 h':`${dp>0?'En hausse':'En baisse'} de ${f(Math.abs(dp))} en 3 h`)+b('Soleil',f(cur?.solarRadiation,0),'W/m²',`Indice UV ${f(cur?.uv,0)}`);
 }
 
+now.tabs=()=>{ $('tabs').hidden=demo;$('tabs').innerHTML=S.list.map((x,i)=>`<button data-t="${i}"${x===cfg&&!cmp?' aria-current="page"':''}>${esc(label(x))}</button>`).join('')+(S.list.length>1?`<button data-t="cmp"${cmp?' aria-current="page"':''}>Comparaison</button>`:'')+'<button data-t="+">+ Ajouter une station</button>';};
 function say(){
  const m=M[metric],t=dn(today()),u=m.u,q=(a,b)=>F.filter(x=>x.n>=a&&x.n<=b);let s='';
  const val=v=>f(v,m.d)+' '+u,what=m.sum?'de pluie':metric==='sun'?'de pic quotidien moyen':'en moyenne';
@@ -351,7 +385,7 @@ function grid(){
  const cs=MO.map((_,i)=>ys.map(y=>cell(y+'-'+String(i+1).padStart(2,'0')))),v=cs.flat().filter(Boolean).map(a=>a.v),lo=Math.min(...v),hi=Math.max(...v);
  const td=(a,c)=>a?`<td${c?` style="background:color-mix(in srgb,var(--blue) ${Math.round(4+36*(hi>lo?(a.v-lo)/(hi-lo):.5))}%,var(--bg))"`:''}>${f(a.v,m.sum?0:m.d)}${a.p?'*':''}</td>`:'<td>–</td>';
  $('grid').innerHTML=`<table><thead><tr><th></th>${ys.map(y=>`<th scope="col">${y}</th>`).join('')}</tr></thead><tbody>${cs.map((r,i)=>`<tr><th scope="row">${MO[i]}</th>${r.map(a=>td(a,1)).join('')}</tr>`).join('')}<tr class="y"><th scope="row">Année</th>${ys.map(y=>td(cell(y))).join('')}</tr></tbody></table>`;
- $('gnote').textContent=part?'* Période incomplète : moins de 90 % des jours mesurés.':'';
+ $('gnote').textContent=(part?'* Période incomplète : moins de 90 % des jours mesurés. ':'')+(metric==='press'&&!demo&&PFIX[cfg.sid]?`Pression corrigée de −${f(PFIX[cfg.sid].off)} hPa avant le ${long(PFIX[cfg.sid].until)} : le baromètre était décalé.`:'');
 }
 
 const REC=[['Température la plus haute',TX,1,'°',1],['Température la plus basse',TN,-1,'°',1],['Nuit la plus douce',TN,1,'°',1,'full','Minimale du jour'],['Journée la plus froide',TX,-1,'°',1,'full','Maximale du jour'],['Plus grand écart du jour',[TX,TN],1,'°',1,'full'],['Jour le plus pluvieux',RR,1,' mm',1],['Rafale la plus forte',GU,1,' km/h',1],['Humidité la plus basse',HN,-1,' %',0],['Pression la plus haute',PX,1,' hPa',1],['Pression la plus basse',PN,-1,' hPa',1],['Pic d’ensoleillement',SU,1,' W/m²',0],['Indice UV le plus haut',UV,1,'',0]];
@@ -370,19 +404,82 @@ function records(){
  const n=H.ign.length;$('back').hidden=!n;$('back').textContent=n===1?'Rétablir la valeur écartée':`Rétablir les ${n} valeurs écartées`;
 }
 
+/* ---------- comparaison ---------- */
+const CS={m:'30 jours',y:'1 an',a:'Tout',t:'Mois type'};let cspan='y',CC=null;
+const pair=()=>S.list.slice(0,2);
+async function cload(){if(busy)return;busy=true;const me=run;let er='';
+ for(const step of[live,sync])for(const x of pair()){cfg=x;H=Hs[x.sid];cur=L[x.sid]?.cur||null;day=L[x.sid]?.day||[];await step();if(me!==run)return;er||=liveErr||histErr}
+ busy=false;liveErr=er;crender()}
+/* calcule une station sans déranger l'autre */
+function side(x){const k=[cfg,H,cur,day,F,T,Z,Q];cfg=x;H=Hs[x.sid];cur=L[x.sid]?.cur||null;day=L[x.sid]?.day||[];prep();const o={n:label(x),F,T,cur,done:H.done,by:new Map(F.map(z=>[z.n,z]))};[cfg,H,cur,day,F,T,Z,Q]=k;return o}
+const cvs=(o,m)=>o.F.map(x=>({n:x.n,d:x.d,v:m.v(x.r)})).filter(x=>num(x.v));
+function crender(){
+ const[a,b]=pair().map(side),e=liveErr||histErr;$('msg').hidden=!e;$('msg').textContent=e;$('tabs').hidden=false;now.tabs();
+ $('name').textContent='Comparaison';$('when').textContent=a.cur||b.cur?'Relevés les plus récents':'Pas encore de relevé';
+ const ta=a.cur?.metric?.temp,tb=b.cur?.metric?.temp,one=(o)=>`<div><span>${esc(o.n)}</span><b>${num(o.cur?.metric?.temp)?f(o.cur.metric.temp)+'°':'–'}</b><span>${o.T?`${f(o.T.r[TN])}° à ${f(o.T.r[TX])}° aujourd’hui`:''}</span><span>${f(o.cur?.metric?.precipTotal)} mm, vent ${f(o.cur?.metric?.windSpeed,0)} km/h</span></div>`;
+ $('chead').innerHTML=`<div class="duo">${one(a)}${one(b)}</div>`+(num(ta)&&num(tb)?`<p>${Math.abs(ta-tb)<.05?'Même température en ce moment.':`${f(Math.abs(ta-tb))}° de plus à ${esc(ta>tb?a.n:b.n)} en ce moment.`}</p>`:'');
+ const wait2=[a,b].filter(o=>!o.done).map(o=>o.n);$('chist').textContent=[a,b].map(o=>`${o.n} : ${o.F.length.toLocaleString('fr-FR')} jours`).join('. ')+'.'+(wait2.length?` Chargement de l’historique en cours (${wait2.join(' et ')}), gardez la page ouverte.`:'');
+ for(const[id,o,c]of[['cmets',M,metric],['cspan',CS,cspan]])$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===c}">${v.n||v}</button>`).join('');
+ const key2=(c,o)=>`<span><i class="k ${c}"></i>${esc(o.n)}</span>`,hd=`<th scope="col"><i class="k"></i>${esc(a.n)}</th><th scope="col"><i class="k b"></i>${esc(b.n)}</th>`;$('cleg').innerHTML=key2('',a)+key2('b',b);
+ CC={a,b};cdraw();
+ /* records */
+ const best=(o,[,i,dir,u,d,only])=>{let w=null;for(const x of only?o.F.filter(z=>!z.edge):o.T?[...o.F,o.T]:o.F){const v=Array.isArray(i)?(num(x.r[i[0]])&&num(x.r[i[1]])?x.r[i[0]]-x.r[i[1]]:null):x.r[i];if(num(v)&&(!w||dir*(v-w.v)>0))w={v,d:x.d}}return w?`<b>${f(w.v,d)}${u}</b><small>${short2(w.d)}</small>`:'–'};
+ const spell=(o,ok,i=RR)=>{let w=null,c=null;for(const x of o.F){if(num(x.r[i])&&ok(x.r[i])){c=c&&x.n===c.e+1?{s:c.s,e:x.n}:{s:x.n,e:x.n};if(!w||c.e-c.s>w.e-w.s)w=c}else c=null}return w?`<b>${w.e-w.s+1} j</b><small>${short2(ds(w.s))} au ${short2(ds(w.e))}</small>`:'–'};
+ const line=(n,g2)=>`<tr><th scope="row">${n}</th><td>${g2(a)}</td><td>${g2(b)}</td></tr>`;
+ $('crec').innerHTML=`<thead><tr><th></th>${hd}</tr></thead><tbody>`+REC.map(q=>line(q[0],o=>best(o,q))).join('')+line('Plus longue période sèche',o=>spell(o,v=>v<.2))+line('30° ou plus, jours de suite',o=>spell(o,v=>v>=30,TX))+line('Gel, jours de suite',o=>spell(o,v=>v<0,TN))+'</tbody>';
+ /* années */
+ const ys=[...new Set([...a.F,...b.F].map(x=>x.d.slice(0,4)))].sort().reverse(),cnt=(o,y,i,ok)=>{const q=o.F.filter(x=>x.d.startsWith(y)&&num(x.r[i]));if(!q.length)return'–';const v=i===RR?f(q.reduce((s,x)=>s+x.r[RR],0),0):q.filter(x=>ok(x.r[i])).length;return v+(q.length<.9*365?'*':'')};
+ const two=(y,i,ok)=>`<td>${cnt(a,y,i,ok)}<br>${cnt(b,y,i,ok)}</td>`;
+ $('cyear').innerHTML=`<thead><tr><th></th><th></th><th>30°+</th><th>Nuits 20°+</th><th>Gel</th><th>Pluie</th></tr></thead><tbody>${ys.map(y=>`<tr><th scope="row">${y}</th><td><i class="k"></i><br><i class="k b"></i></td>${two(y,TX,v=>v>=30)}${two(y,TN,v=>v>=20)}${two(y,TN,v=>v<0)}${two(y,RR)}</tr>`).join('')}</tbody>`;
+ $('cyn').textContent='Jours à 30° ou plus, nuits à 20° ou plus, jours de gel, pluie en mm. * Moins de 90 % des jours de l’année mesurés.';
+ /* faits */
+ const P=a.F.filter(x=>num(x.r[TA])&&num(b.by.get(x.n)?.r[TA])).map(x=>({d:x.d,a:x.r,b:b.by.get(x.n).r}));let o='';
+ if(P.length>30){const av=g3=>P.reduce((s,x)=>s+g3(x),0)/P.length,dn2=av(x=>x.a[TN]-x.b[TN]),dx=av(x=>x.a[TX]-x.b[TX]),cold=av(x=>x.a[TA]-x.b[TA])>0?b:a,sg=cold===b?1:-1,up=P.filter(x=>sg*(x.b[TX]-x.a[TX])>0),big=P.reduce((m,x)=>Math.abs(x.a[TA]-x.b[TA])>Math.abs(m.a[TA]-m.b[TA])?x:m),
+  R=a.F.filter(x=>num(x.r[RR])&&num(b.by.get(x.n)?.r[RR])).map(x=>[x.r[RR],b.by.get(x.n).r[RR]]),wa=R.filter(x=>x[0]>=1).length,wb=R.filter(x=>x[1]>=1).length,both=R.filter(x=>x[0]>=1&&x[1]>=1).length,sa=R.reduce((s,x)=>s+x[0],0),sb=R.reduce((s,x)=>s+x[1],0),n=esc(cold.n),L2=[];
+  L2.push(`L’écart moyen est de ${f(Math.abs(dn2))}° sur les minimales et de ${f(Math.abs(dx))}° sur les maximales.`,`${n} est la plus fraîche en moyenne, mais sa maximale a dépassé celle de l’autre station ${up.length} jours sur ${P.length.toLocaleString('fr-FR')}.`,`Plus grand écart de moyenne journalière : ${f(Math.abs(big.a[TA]-big.b[TA]))}°, le ${long(big.d)}.`,`Il a plu au moins 1 mm ${wa} jours à ${esc(a.n)} et ${wb} à ${esc(b.n)}, dont ${both} le même jour.`,`Sur les mêmes jours mesurés : ${f(sa,0)} mm à ${esc(a.n)}, ${f(sb,0)} mm à ${esc(b.n)}.`);o=L2.map(x=>`<li>${x}</li>`).join('')}
+ $('cfacts').innerHTML=o||'<li>Il faut plus de jours communs aux deux stations.</li>';
+}
+function cser(o,m){const t=dn(localToday()),from2=cspan==='m'?t-30:cspan==='y'?t-364:-1e9,B=new Map;
+ for(const x of cvs(o,m)){if(x.n<from2)continue;const k=cspan==='m'?x.n:cspan==='y'?t-1-Math.floor((t-1-x.n)/7)*7:cspan==='a'?dn(x.d.slice(0,7)+'-01'):+x.d.slice(5,7)-1;(B.get(k)||B.set(k,[]).get(k)).push(x.v)}
+ const need={m:1,y:4,a:18,t:20}[cspan];return new Map([...B].filter(([,v])=>v.length>=need).sort((x,y)=>x[0]-y[0]).map(([k,v])=>{const q=v.reduce((s,z)=>s+z,0);return[k,!m.sum?q/v.length:cspan==='t'?q/v.length*30.4:q]}))}
+function cdraw(){if(!CC)return;const m=M[metric],{a,b}=CC,A=cser(a,m),B=cser(b,m),el=$('cchart'),w=el.clientWidth,h=el.clientHeight;if(!w)return;
+ const t=dn(localToday()),lim={m:30,y:365}[cspan],pa=cvs(a,m).filter(x=>!lim||x.n>=t-lim),mb=new Map(cvs(b,m).map(x=>[x.n,x.v])),co=pa.filter(x=>mb.has(x.n));let say2='Pas assez de jours communs sur cette période.';
+ if(co.length){let sa=0,sb=0;for(const x of co){sa+=x.v;sb+=mb.get(x.n)}if(!m.sum){sa/=co.length;sb/=co.length}const d=sa-sb,un=metric==='hum'?'points':m.u;say2=`${a.n} ${f(sa,m.d)}, ${b.n} ${f(sb,m.d)} ${m.u} sur ${co.length.toLocaleString('fr-FR')} jours communs`+(Math.abs(d)<.5*10**-m.d?' : aucun écart.':` : ${f(Math.abs(d),m.d)} ${un} de plus à ${d>0?a.n:b.n}.`)}
+ $('csay').textContent=say2;const per={m:'jour',y:'semaine',a:'mois'}[cspan];
+ $('cnote').textContent=(cspan==='t'?`${m.sum?'Pluie d’un mois ordinaire':'Moyenne de chaque mois'}, toutes années confondues.`:m.sum?`Pluie par ${per}, en mm.`:metric==='sun'?`Pic d’ensoleillement, par ${per}.`:`Moyenne par ${per}.`)+(metric==='press'?' Les deux baromètres ne sont pas réglés l’un sur l’autre : comparez les variations, pas les niveaux.':'');
+ const ks=[...new Set([...A.keys(),...B.keys()])].sort((x,y)=>x-y),vs=[...A.values(),...B.values()];el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.setAttribute('aria-label',`${m.n}, ${a.n} et ${b.n}`);
+ if(ks.length<2){el.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle">Pas assez de mesures</text>`;$('cread').textContent='';CC.p=null;return}
+ let lo=m.sum||m.zero?0:Math.min(...vs),hi=Math.max(...vs);if(hi-lo<2)hi=lo+2;const raw=(hi-lo)/4,e=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].find(k=>k*e>=raw*.999)*e;lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;
+ const X=k=>46+(k-ks[0])/(ks.at(-1)-ks[0])*(w-58),Y=v=>12+(hi-v)/(hi-lo)*(h-38);let o='';
+ for(let v=lo;v<=hi+st/9;v+=st)o+=`<line x1="46" x2="${w-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="38" y="${Y(v)+4}" text-anchor="end">${f(v,st<1?1:0)}</text>`;
+ const nm=k=>cspan==='t'?MO[k]:cspan==='m'?short(ds(k)):cspan==='y'?MO[+ds(k).slice(5,7)-1]:MO[+ds(k).slice(5,7)-1]+' '+ds(k).slice(2,4),N=w<560?3:5;
+ for(let i=0;i<=N;i++){const k=ks[Math.round((ks.length-1)*i/N)];o+=`<text x="${X(k)}" y="${h-5}" text-anchor="${i===N?'end':i?'middle':'start'}">${nm(k)}</text>`}
+ const gap={m:1.5,y:10,a:40,t:1.5}[cspan],ln=(Q2,c)=>{let q='',pr=null;for(const[k,v]of Q2){q+=(pr!==null&&k-pr<=gap?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1);pr=k}return`<path d="${q}" fill="none" stroke="var(--${c})" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`};
+ el.innerHTML=o+ln(A,'blue')+ln(B,'warm')+'<g id="ccur"></g>';CC.p={ks,A,B,X,Y,h,nm,m};cpoint(ks.at(-1))}
+function cpoint(k){const{A,B,X,Y,h,m}=CC.p,n=cspan==='t'?MO[k]:cspan==='y'?'Semaine jusqu’au '+short(ds(k)):cspan==='m'?short(ds(k)):mon(ds(k)),va=A.get(k),vb=B.get(k);
+ $('cread').textContent=`${n[0].toUpperCase()+n.slice(1)} : ${CC.a.n} ${f(va,m.d)}, ${CC.b.n} ${f(vb,m.d)} ${m.u}`;
+ $('ccur').innerHTML=`<line x1="${X(k)}" x2="${X(k)}" y1="12" y2="${h-26}" stroke="var(--mute)" stroke-dasharray="2 3"/>`+[[va,'blue'],[vb,'warm']].map(([v,c])=>num(v)?`<circle cx="${X(k)}" cy="${Y(v)}" r="5" fill="var(--${c})" stroke="var(--bg)" stroke-width="2"/>`:'').join('')}
+for(const ev of['pointerdown','pointermove'])$('cchart').addEventListener(ev,e=>{if(!CC?.p)return;const x=e.clientX-$('cchart').getBoundingClientRect().left;cpoint(CC.p.ks.reduce((a,b)=>Math.abs(CC.p.X(b)-x)<Math.abs(CC.p.X(a)-x)?b:a))});
+
 const tap=(id,fn)=>$(id).addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k){fn(k);const x=$(id).scrollLeft;render();$(id).scrollLeft=x;$(id).querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})}});
-tap('mets',k=>metric=k);tap('span',k=>span=k);tap('scope',k=>scope=k);
+tap('mets',k=>metric=k);tap('cmets',k=>metric=k);tap('cspan',k=>cspan=k);tap('span',k=>span=k);tap('scope',k=>scope=k);
 $('recs').addEventListener('click',e=>{const k=e.target.dataset.ig;if(!k)return;const[d,i]=k.split('|');for(const c of i.split(','))if(!H.ign.includes(d+'|'+c))H.ign.push(d+'|'+c);save();render()});
 $('flist').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;const[a,b]=z.split('-').map(Number);H.keep=[...(H.keep||[])];for(let n=a;n<=b;n++)H.keep.push(ds(n));save();render()});
 $('fback').addEventListener('click',()=>{H.keep=[];save();render()});
 $('back').addEventListener('click',()=>{H.ign=[];save();render()});
 $('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).filter(d=>d>=from()).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-'+(demo?'exemple':cfg.sid)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 
-function start(){run++;syncing=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;
+function loadH(){const o=read(hk(),null),h={...blank(),v:1,...(o||{})};if(!o)h.v=2;
+ if(h.v!==2){h.v=2;if(PFIX[cfg.sid]){h.next=null;h.empty=0;h.done=false}}/* relire l'historique : les hautes pressions avaient été refusées */
+ return h}
+const go=()=>{if(cmp)cload();else{live();sync()}};
+function start(){cmp=!demo&&S.cur==='cmp'&&S.list.length>1;$('one').hidden=$('ohead').hidden=cmp;$('cmp').hidden=$('chead').hidden=!cmp;$('set').hidden=cmp;
+ if(cmp){run++;syncing=false;busy=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=false;saveS();Hs={};for(const x of pair()){cfg=x;Hs[x.sid]=loadH()}H=Hs[cfg.sid];render();cload();timer=setInterval(()=>{if(!document.hidden)cload()},3e5);return}
+ run++;syncing=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;
  if(!demo){cfg=S.list[S.cur]||S.list[0];S.cur=S.list.indexOf(cfg);saveS()}
  cur=L[cfg.sid]?.cur||null;day=L[cfg.sid]?.day||[];liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=demo;
- $('recs').innerHTML='';if(demo)sample();else H={...blank(),...read(hk(),{})};render();if(demo)return;
- live().then(()=>sync());timer=setInterval(()=>{if(!document.hidden){live();sync()}},3e5)}
+ $('recs').innerHTML='';if(demo)sample();else H=loadH();render();if(demo)return;
+ live().then(()=>sync());timer=setInterval(()=>{if(!document.hidden)go()},3e5)}
 /* réglages : ed = station modifiée, null = nouvelle */
 let ed=null,only=false;
 function setup(x){run++;syncing=false;clearInterval(timer);ed=x||null;const first=!key();only=first&&!!S.list.length;$('app').hidden=true;$('setup').hidden=false;scrollTo(0,0);
@@ -399,14 +496,14 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const old=key(),k=$('
   if(ed)for(const x of S.list)if(x.key===old)x.key=k;
   S.gone=(S.gone||[]).filter(g=>g!==sid);S.cur=S.list.indexOf(t)}
  demo=false;try{navigator.storage?.persist?.().catch(()=>{})}catch{}start()});
-$('cancel').addEventListener('click',start);
+$('cancel').addEventListener('click',()=>start());
 $('del').addEventListener('click',()=>{if($('del').textContent!=='Confirmer le retrait'){$('del').textContent='Confirmer le retrait';return}
  try{localStorage.removeItem('pws-hist-'+ed.sid)}catch{}{const k=key();S.list=S.list.filter(x=>x!==ed);if(S.list[0])S.list[0].key||=k;S.gone=[...(S.gone||[]),ed.sid]}S.cur=0;saveS();if(S.list.length)start();else{cfg={};setup()}});
-$('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t==='+')setup();else if(t&&S.list[t]!==cfg){S.cur=+t;start();$('tabs').querySelector('[aria-current]')?.focus({preventScroll:true})}});
+$('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t==='+')setup();else if(t==='cmp'?!cmp:t&&(cmp||S.list[t]!==cfg)){S.cur=t==='cmp'?t:+t;start();$('tabs').querySelector('[aria-current]')?.focus({preventScroll:true})}});
 $('demo').addEventListener('click',()=>{demo=true;start()});
-$('set').addEventListener('click',()=>{const d=demo;demo=false;setup(d?null:cfg)});$('ref').addEventListener('click',()=>{live();sync()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo&&!$('app').hidden){live();sync()}});
-let lw=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(H&&w!==lw){lw=w;draw()}});ro.observe($('chart'));
+$('set').addEventListener('click',()=>{const d=demo;demo=false;setup(d?null:cfg)});$('ref').addEventListener('click',go);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo&&!$('app').hidden)go()});
+let lw=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(H&&!cmp&&w!==lw){lw=w;draw()}});ro.observe($('chart'));let cw=0;const ro2=new ResizeObserver(()=>{const w=$('cchart').clientWidth;if(cmp&&w!==cw){cw=w;cdraw()}});ro2.observe($('cchart'));
 key()?start():setup();
 }
 </script>
