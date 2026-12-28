@@ -201,7 +201,14 @@ const key=()=>cfg.key||S.list.find(x=>x.key)?.key||'';
 const L={},saveS=()=>write('pws-dash',S),label=x=>x.name||x.hood||x.sid;
 let cfg=S.list[S.cur]||S.list[0]||{},demo=false,cmp=false,busy=false,Hs={},H=null,cur=null,day=[],metric='temp',span='m',scope='all',run=0,timer,syncing=false,liveErr='',histErr='',saved=true,C=null;
 const blank=()=>({days:{},next:null,empty:0,done:false,last:null,ign:[],keep:[],v:2});
-const hk=()=>'pws-hist-'+cfg.sid,save=()=>{if(!demo)saved=write(hk(),H)};
+const hk=()=>'pws-hist-'+cfg.sid,fk=()=>'pws-fix-'+cfg.sid,lk=()=>'pws-live-'+cfg.sid;
+/* la page peut être ouverte dans plusieurs onglets : on garde toujours l'avancement le plus complet */
+function merge(){const o=read(hk(),null);if(!o?.days)return;const ok=o.v===2||localStorage.getItem(fk());
+ H.days=ok?{...o.days,...H.days}:{...H.days,...Object.fromEntries(Object.entries(o.days).filter(([d])=>!H.days[d]))};if(!ok)return;
+ if(o.last&&(!H.last||o.last>H.last))H.last=o.last;
+ if(o.next&&(!H.next||o.next<H.next)){H.next=o.next;H.empty=o.empty}
+ if(H.empty>=12||(H.next&&H.next<from()))H.done=true}
+const save=mine=>{if(demo)return;try{merge()}catch{}if(!mine){const o=read(hk(),null);if(o?.ign){H.ign=o.ign;H.keep=o.keep||[]}}saved=write(hk(),H);if(H.done)write(fk(),1)};
 const localToday=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const today=()=>{const a=(cur?.obsTimeLocal||'').slice(0,10),b=localToday();return /^\d{4}-/.test(a)&&Math.abs(dn(a)-dn(b))<2?a:b};
 
@@ -226,7 +233,7 @@ async function live(){
  if(me!==run)return;$('ref').disabled=false;liveErr='';
  if(s[0].status==='fulfilled'){if(s[0].value[0]){cur=s[0].value[0];if(cur.neighborhood&&cur.neighborhood!==cfg.hood){cfg.hood=cur.neighborhood;saveS()}}else liveErr='La station n’a rien envoyé depuis une heure.'}else liveErr=s[0].reason.message;
  if(s[1].status==='fulfilled'){const p=s[1].value.map(point).filter(x=>x.h!==null);if(p.length)day=p}else liveErr||=s[1].reason.message;
- L[cfg.sid]={cur,day};
+ L[cfg.sid]={cur,day};write(lk(),L[cfg.sid]);
  for(const x of S.list)if(x!==cfg&&!x.name&&!x.hood&&!x.asked){x.asked=1;get('observations/current',{stationId:x.sid}).then(o=>{if(o[0]?.neighborhood){x.hood=o[0].neighborhood;saveS();if(!$('app').hidden)cmp?crender():now()}}).catch(()=>{}).finally(()=>{delete x.asked;saveS()})}
  render();
 }
@@ -307,7 +314,7 @@ const mean=(rows,i)=>{const v=rows.map(x=>x.r[i]).filter(num);return v.length?v.
 
 function render(){if(cmp){crender();return}prep();now();$('mets').innerHTML=Object.entries(M).map(([k,m])=>`<button data-k="${k}" aria-pressed="${k===metric}">${m.n}</button>`).join('');$('span').innerHTML=Object.entries(SP).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===span}">${n}</button>`).join('');
  const n=F.length;
- $('hist').textContent=demo?'Données d’exemple, pas celles de votre station.':n?`${n.toLocaleString('fr-FR')} jours de mesures depuis le ${long(F[0].d)}.`+(H.done?'':histErr?' La suite sera chargée plus tard.':` Chargement en cours, remonté jusqu’à ${mon(H.next||F[0].d)}…`)+(saved?'':' Ce navigateur ne garde pas l’historique : il sera rechargé à chaque ouverture.'):Z.length&&H.done?'Toutes les journées trouvées sont figées.':H.done?'Aucun historique trouvé pour cette station.':histErr?'':'Chargement de l’historique…';
+ $('hist').textContent=demo?'Données d’exemple, pas celles de votre station.':n?`${n.toLocaleString('fr-FR')} jours de mesures depuis le ${long(F[0].d)}.`+(H.done?'':histErr?' La suite sera chargée plus tard.':` Chargement unique en cours (${mon(H.next||F[0].d)})… Si vous fermez, il reprendra là où il s’est arrêté.`)+(saved?'':' Ce navigateur ne garde pas l’historique : il sera rechargé à chaque ouverture.'):Z.length&&H.done?'Toutes les journées trouvées sont figées.':H.done?'Aucun historique trouvé pour cette station.':histErr?'':'Chargement de l’historique…';
  const zt=Z.reduce((a,z)=>a+z.b-z.a+1,0),kp=(H.keep||[]).length;$('frz').hidden=!zt&&!kp&&!Q.length;$('fq').hidden=!Q.length;$('fq').textContent=`Journées mesurées en partie seulement, écartées sauf pour la pluie et les rafales : ${Q.map(short2).join(', ')}.`;$('fz').hidden=!zt&&!kp;$('fsum').textContent=[zt?`${zt.toLocaleString('fr-FR')} jour${zt>1?'s':''} figé${zt>1?'s':''}`:'',Q.length?`${Q.length} journée${Q.length>1?'s':''} partielle${Q.length>1?'s':''}`:''].filter(Boolean).join(' et ')+(zt||Q.length?' hors calculs':'Périodes gardées');$('fback').hidden=!kp;
  $('flist').innerHTML=Z.slice().reverse().map(z=>`<li><span>${z.a===z.b?long(ds(z.a)):`Du ${long(ds(z.a))} au ${long(ds(z.b))} (${z.b-z.a+1} jours)`}</span><button data-z="${z.a}-${z.b}">Garder</button></li>`).join('');
  say();grid();records();draw()}
@@ -478,15 +485,17 @@ for(const ev of['pointerdown','pointermove'])$('cchart').addEventListener(ev,e=>
 
 const tap=(id,fn)=>$(id).addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k){fn(k);const x=$(id).scrollLeft;render();$(id).scrollLeft=x;$(id).querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})}});
 tap('mets',k=>metric=k);tap('cmets',k=>metric=k);tap('cspan',k=>cspan=k);tap('span',k=>span=k);tap('scope',k=>scope=k);
-$('recs').addEventListener('click',e=>{const k=e.target.dataset.ig;if(!k)return;const[d,i]=k.split('|');for(const c of i.split(','))if(!H.ign.includes(d+'|'+c))H.ign.push(d+'|'+c);save();render()});
-$('flist').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;const[a,b]=z.split('-').map(Number);H.keep=[...(H.keep||[])];for(let n=a;n<=b;n++)H.keep.push(ds(n));save();render()});
-$('fback').addEventListener('click',()=>{H.keep=[];save();render()});
-$('back').addEventListener('click',()=>{H.ign=[];save();render()});
+$('recs').addEventListener('click',e=>{const k=e.target.dataset.ig;if(!k)return;const[d,i]=k.split('|');for(const c of i.split(','))if(!H.ign.includes(d+'|'+c))H.ign.push(d+'|'+c);save(true);render()});
+$('flist').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;const[a,b]=z.split('-').map(Number);H.keep=[...(H.keep||[])];for(let n=a;n<=b;n++)H.keep.push(ds(n));save(true);render()});
+$('fback').addEventListener('click',()=>{H.keep=[];save(true);render()});
+$('back').addEventListener('click',()=>{H.ign=[];save(true);render()});
 $('csv').addEventListener('click',()=>{const t=['date;'+COLS.join(';'),...Object.keys(H.days).filter(d=>d>=from()).sort().map(d=>d+';'+(F.find(x=>x.d===d)?.r||COLS.map(()=>null)).map(v=>v===null?'':String(v).replace('.',',')).join(';'))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='historique-'+(demo?'exemple':cfg.sid)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 
-function loadH(){const o=read(hk(),null),h={...blank(),v:1,...(o||{})};if(!o)h.v=2;
+function loadH(){const o=read(hk(),null),h={...blank(),v:1,...(o||{})};if(!o||read(fk(),0))h.v=2;
  if(h.v!==2){h.v=2;if(PFIX[cfg.sid]){h.next=null;h.empty=0;h.done=false}}/* relire l'historique : les hautes pressions avaient été refusées */
  return h}
+/* dernier relevé gardé, pour l'afficher dès l'ouverture */
+for(const x of S.list){const o=read('pws-live-'+x.sid,null);if(o?.cur)L[x.sid]={cur:o.cur,day:(o.day||[]).filter(p=>p.date===localToday())}}
 const go=()=>{if(cmp)cload();else{live();sync()}};
 function start(){cmp=!demo&&S.cur==='cmp'&&S.list.length>1;$('one').hidden=$('ohead').hidden=cmp;$('cmp').hidden=$('chead').hidden=!cmp;$('set').hidden=cmp;
  if(cmp){run++;syncing=false;busy=false;clearInterval(timer);$('setup').hidden=true;$('app').hidden=false;liveErr=histErr='';saved=true;$('ref').disabled=false;$('ref').hidden=false;saveS();Hs={};for(const x of pair()){cfg=x;Hs[x.sid]=loadH()}H=Hs[cfg.sid];render();cload();timer=setInterval(()=>{if(!document.hidden)cload()},3e5);return}
@@ -513,7 +522,7 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const old=key(),k=$('
  demo=false;try{navigator.storage?.persist?.().catch(()=>{})}catch{}start()});
 $('cancel').addEventListener('click',()=>start());
 $('del').addEventListener('click',()=>{if($('del').textContent!=='Confirmer le retrait'){$('del').textContent='Confirmer le retrait';return}
- try{localStorage.removeItem('pws-hist-'+ed.sid)}catch{}{const k=key();S.list=S.list.filter(x=>x!==ed);if(S.list[0])S.list[0].key||=k;S.gone=[...(S.gone||[]),ed.sid]}S.cur=0;saveS();if(S.list.length)start();else{cfg={};setup()}});
+ try{for(const k of['hist','fix','live'])localStorage.removeItem(`pws-${k}-${ed.sid}`)}catch{}{const k=key();S.list=S.list.filter(x=>x!==ed);if(S.list[0])S.list[0].key||=k;S.gone=[...(S.gone||[]),ed.sid]}S.cur=0;saveS();if(S.list.length)start();else{cfg={};setup()}});
 $('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t==='+')setup();else if(t==='cmp'?!cmp:t&&(cmp||S.list[t]!==cfg)){S.cur=t==='cmp'?t:+t;start();$('tabs').querySelector('[aria-current]')?.focus({preventScroll:true})}});
 $('demo').addEventListener('click',()=>{demo=true;start()});
 $('set').addEventListener('click',()=>{const d=demo;demo=false;setup(d?null:cfg)});$('ref').addEventListener('click',go);
