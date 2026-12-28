@@ -313,9 +313,9 @@ function render(){if(cmp){crender();return}prep();now();$('mets').innerHTML=Obje
  say();grid();records();draw()}
 
 /* jours écoulés depuis la dernière pluie d'au moins SEUIL mm */
-const SEUIL=1;
+const SEUIL=10;
 function dry(b){
- const t=dn(today()),nt='Sans pluie notable',rt=Math.max(T?.r[RR]??0,cur?.metric?.precipTotal??0);
+ const t=dn(today()),nt=`Sans pluie ≥ ${SEUIL} mm`,rt=Math.max(T?.r[RR]??0,cur?.metric?.precipTotal??0);
  if(rt>=SEUIL)return b(nt,0,'jour',`${f(rt)} mm aujourd’hui`);
  let i=F.length-1;while(i>=0&&!(F[i].r[RR]>=SEUIL))i--;
  if(i<0)return b(nt,F.length?'+ de '+(t-F[0].n):'–','jours',F.length?'Aucune pluie dans l’historique':'Attente de l’historique');
