@@ -71,7 +71,7 @@ header{background:var(--sky);color:var(--on);padding-block:0 26px}
 #tabs{margin-inline:0;padding-inline:8px;border-radius:0 0 12px 12px}
 #ohead{display:grid;grid-template-columns:auto 1fr;gap:0 56px;align-items:end}
 #cond dt{white-space:nowrap}#tabs,.top,#msg{grid-column:1/-1}.now{flex-wrap:nowrap;white-space:nowrap}
-#cond{grid-template-columns:repeat(5,minmax(0,1fr))}
+#cond{grid-template-columns:repeat(3,minmax(0,1fr))}
 #one{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);column-gap:56px;align-items:start;grid-template-rows:repeat(4,auto) 1fr}
 #hist{grid-row:1}#frz{grid-row:2}#mets{grid-row:3}#s1{grid-row:4}#s2{grid-row:5}
 #hist,#frz,#mets{grid-column:1/-1}
@@ -312,6 +312,16 @@ function render(){if(cmp){crender();return}prep();now();$('mets').innerHTML=Obje
  $('flist').innerHTML=Z.slice().reverse().map(z=>`<li><span>${z.a===z.b?long(ds(z.a)):`Du ${long(ds(z.a))} au ${long(ds(z.b))} (${z.b-z.a+1} jours)`}</span><button data-z="${z.a}-${z.b}">Garder</button></li>`).join('');
  say();grid();records();draw()}
 
+/* jours écoulés depuis la dernière pluie d'au moins SEUIL mm */
+const SEUIL=1;
+function dry(b){
+ const t=dn(today()),nt='Sans pluie notable',rt=Math.max(T?.r[RR]??0,cur?.metric?.precipTotal??0);
+ if(rt>=SEUIL)return b(nt,0,'jour',`${f(rt)} mm aujourd’hui`);
+ let i=F.length-1;while(i>=0&&!(F[i].r[RR]>=SEUIL))i--;
+ if(i<0)return b(nt,F.length?'+ de '+(t-F[0].n):'–','jours',F.length?'Aucune pluie dans l’historique':'Attente de l’historique');
+ const l=F[i],n=t-l.n,hole=n-1-F.slice(i+1).filter(x=>num(x.r[RR])).length;
+ return b(nt,n,n>1?'jours':'jour',`${f(l.r[RR])} mm le ${short(l.d)}`+(hole>0?`, ${hole} jour${hole>1?'s':''} sans mesure depuis`:''))}
+
 function now(){
  const x=cur?.metric||{},e=liveErr||histErr;$('msg').hidden=!e;$('msg').textContent=e;
  $('name').textContent=demo?'Station d’exemple':label(cfg);
@@ -323,7 +333,7 @@ function now(){
  const p=day.filter(a=>num(a.press)),l=p.at(-1),o=l&&p.filter(a=>a.h<=l.h-3).at(-1),dp=o?l.press-o.press:null;
  const dir=num(cur?.winddir)?['du nord','du nord-est','de l’est','du sud-est','du sud','du sud-ouest','de l’ouest','du nord-ouest'][Math.round(cur.winddir/45)%8]:'';
  const b=(n,v,u,s)=>`<div><dt>${n}</dt><dd><b>${v} <small>${u}</small></b><span>${s}</span></dd></div>`;
- $('cond').innerHTML=b('Pluie du jour',f(x.precipTotal),'mm',x.precipRate>0?`${f(x.precipRate)} mm/h en ce moment`:num(x.precipRate)?'Il ne pleut pas':'Pas de relevé')+b('Vent '+dir,f(x.windSpeed),'km/h',`Rafales ${f(x.windGust)} km/h`)+b('Humidité',f(cur?.humidity,0),'%',`Point de rosée ${f(x.dewpt)}°`)+b('Pression',f(x.pressure,0),'hPa',dp===null?'Tendance après 3 h':Math.abs(dp)<1?'Stable sur 3 h':`${dp>0?'En hausse':'En baisse'} de ${f(Math.abs(dp))} en 3 h`)+b('Soleil',f(cur?.solarRadiation,0),'W/m²',`Indice UV ${f(cur?.uv,0)}`);
+ $('cond').innerHTML=b('Pluie du jour',f(x.precipTotal),'mm',x.precipRate>0?`${f(x.precipRate)} mm/h en ce moment`:num(x.precipRate)?'Il ne pleut pas':'Pas de relevé')+b('Vent '+dir,f(x.windSpeed),'km/h',`Rafales ${f(x.windGust)} km/h`)+b('Humidité',f(cur?.humidity,0),'%',`Point de rosée ${f(x.dewpt)}°`)+b('Pression',f(x.pressure,0),'hPa',dp===null?'Tendance après 3 h':Math.abs(dp)<1?'Stable sur 3 h':`${dp>0?'En hausse':'En baisse'} de ${f(Math.abs(dp))} en 3 h`)+b('Soleil',f(cur?.solarRadiation,0),'W/m²',`Indice UV ${f(cur?.uv,0)}`)+dry(b);
 }
 
 now.tabs=()=>{ $('tabs').hidden=demo;$('tabs').innerHTML=S.list.map((x,i)=>`<button data-t="${i}"${x===cfg&&!cmp?' aria-current="page"':''}>${esc(label(x))}</button>`).join('')+(S.list.length>1?`<button data-t="cmp"${cmp?' aria-current="page"':''}>Comparaison</button>`:'')+'<button data-t="+">+ Ajouter une station</button>';};
