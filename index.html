@@ -312,15 +312,20 @@ function render(){if(cmp){crender();return}prep();now();$('mets').innerHTML=Obje
  $('flist').innerHTML=Z.slice().reverse().map(z=>`<li><span>${z.a===z.b?long(ds(z.a)):`Du ${long(ds(z.a))} au ${long(ds(z.b))} (${z.b-z.a+1} jours)`}</span><button data-z="${z.a}-${z.b}">Garder</button></li>`).join('');
  say();grid();records();draw()}
 
-/* jours écoulés depuis la dernière pluie d'au moins SEUIL mm */
-const SEUIL=10;
+/* jours écoulés depuis le dernier épisode de pluie : au moins SEUIL mm cumulés sur FEN jours */
+const SEUIL=10,FEN=3;
 function dry(b){
- const t=dn(today()),nt=`Sans pluie ≥ ${SEUIL} mm`,rt=Math.max(T?.r[RR]??0,cur?.metric?.precipTotal??0);
- if(rt>=SEUIL)return b(nt,0,'jour',`${f(rt)} mm aujourd’hui`);
- let i=F.length-1;while(i>=0&&!(F[i].r[RR]>=SEUIL))i--;
- if(i<0)return b(nt,F.length?'+ de '+(t-F[0].n):'–','jours',F.length?'Aucune pluie dans l’historique':'Attente de l’historique');
- const l=F[i],n=t-l.n,hole=n-1-F.slice(i+1).filter(x=>num(x.r[RR])).length;
- return b(nt,n,n>1?'jours':'jour',`${f(l.r[RR])} mm le ${short(l.d)}`+(hole>0?`, ${hole} jour${hole>1?'s':''} sans mesure depuis`:''))}
+ const t=dn(today()),nt=`Sans épisode ≥ ${SEUIL} mm`,R=new Map(F.map(x=>[x.n,x.r[RR]]).filter(x=>num(x[1])));
+ R.set(t,Math.max(T?.r[RR]??0,cur?.metric?.precipTotal??0));
+ const at=n=>R.get(n)??0,sum=(x,y)=>{let s=0;for(let n=x;n<=y;n++)s+=at(n);return s},n0=F.length?F[0].n:t;
+ let d=t;while(d>=n0&&sum(d-FEN+1,d)<SEUIL-1e-6)d--;
+ if(d<n0)return b(nt,F.length?'+ de '+(t-n0):'–','jours',F.length?'Aucun épisode dans l’historique':'Attente de l’historique');
+ let e=d;while(at(e)<1)e--;/* dernier jour vraiment pluvieux */
+ let a=d-FEN+1;while(at(a)<.2)a++;while(at(a-1)>=1)a--;
+ if(sum(a,e)<SEUIL-1e-6){e=d;while(at(e)<.2)e--}/* les dernières gouttes complètent l'épisode */
+ const n=t-e,mm=f(sum(a,e))+' mm ';let hole=0;for(let k=e+1;k<t;k++)if(!R.has(k))hole++;
+ const D1=ds(a),D2=ds(e),q=a===e?(n?'le '+short(D2):'aujourd’hui'):n?`du ${D1.slice(0,7)===D2.slice(0,7)?short(D1).split(' ')[0]:short(D1)} au ${short(D2)}`:`depuis le ${short(D1)}`;
+ return b(nt,n,n>1?'jours':'jour',mm+q+(hole?`, ${hole} jour${hole>1?'s':''} sans mesure depuis`:''))}
 
 function now(){
  const x=cur?.metric||{},e=liveErr||histErr;$('msg').hidden=!e;$('msg').textContent=e;
